@@ -4,6 +4,67 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-10: Commit the planning artifacts and add CLAUDE.md
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Commit and push the approved design and planning artifacts, then create, log and commit an initial `CLAUDE.md`. No implementation.
+**Continues from** prompt 30 of the previous entry (same session). The numbering continues so no prompt is logged twice.
+
+### Prompts (in order, verbatim)
+
+**31. Approve the plan and log, commit and push**
+
+> I approve the corrected implementation plan and session log.
+>
+> Commit all approved design and planning artifacts, research, prototypes, project skills and PROMPTS.md with the commit message "Complete TeamTrack design, research, prototypes, PRD and implementation plan".
+>
+> Push to GitHub and confirm the local working tree is clean and synchronized with origin/main.
+>
+> Do not begin implementation yet.
+
+**32. Create the initial CLAUDE.md**
+
+> Create the initial CLAUDE.md for this project. Keep it to about 20-30 lines. Include only:
+>
+> 1. A one-line project description.
+> 2. The approved technology stack and package manager.
+> 3. Durable, project-wide architecture decisions already established in the PRD.
+> 4. Short pointers to the PRD, plan, and prototypes instead of repeating their details.
+>
+> Do not add commands yet because the project tooling has not been installed or verified.
+>
+> Do not predict project structure, paths, template conventions, URL conventions, or testing commands that do not exist yet.
+>
+> Do not copy business requirements, user stories, implementation phases, rejected alternatives, or detailed feature rules into CLAUDE.md.
+>
+> Do not invent new architectural conventions.
+
+**33. Approve CLAUDE.md, log and commit**
+
+> I approve CLAUDE.md.
+>
+> Append the unlogged prompts from this session to PROMPTS.md according to its instructions. Preserve all previous entries.
+>
+> Commit CLAUDE.md and the updated PROMPTS.md with the commit message "Add initial TeamTrack CLA
+
+### Summary
+
+**Outcome:**
+- Commit `9b42d66` ("Complete TeamTrack design, research, prototypes, PRD and implementation plan") holds 17 files: the project skills, `PROMPTS.md`, the plan, the PRD, the prototypes and the research document. It was pushed to `origin/main`, and the working tree was confirmed clean and in sync.
+- `CLAUDE.md` (about 25 lines) was created and approved. It contains a one-line description, the stack, the PRD's project-wide architecture decisions and pointers to the PRD, the plan and the calendar decisions. It has no commands, paths or feature rules.
+
+**Where I deviated from or extended the recommendation:**
+- None. Claude committed everything listed, with no exclusions needed (no settings or secrets files were present), and I approved `CLAUDE.md` as written.
+
+**Follow-up questions Claude raised:**
+- whether to commit `CLAUDE.md` right away or with Phase 1
+
+**What went sideways:**
+- **Line endings:** Git warned that several files will be converted from LF to CRLF in the working copy. This is expected on Windows and harmless.
+- **Truncated commit message:** prompt 33's commit message arrived cut off at "Add initial TeamTrack CLA". Claude completed it as "Add initial TeamTrack CLAUDE.md" and flagged it for confirmation.
+
+---
+
 ## 2026-12-10: Implementation plan (`/prd-to-plan`)
 
 **Tool:** Claude Code (Claude Opus 5.5)
