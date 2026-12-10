@@ -1,0 +1,832 @@
+# PROMPTS.md
+
+A log of AI-assisted development sessions for TeamTrack. Newest entry first.
+
+---
+
+## 2026-12-10: Implementation plan (`/prd-to-plan`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Turn the approved PRD into a phased implementation plan of vertical slices, then review and approve it. No implementation.
+**Continues from** prompt 26 of the previous entry (same day, after `/clear`). The numbering continues so no prompt is logged twice.
+
+### Prompts (in order, verbatim)
+
+**27. Editor context only, with no request**
+
+> [⧉ In seed.py]
+
+**28. Generate the implementation plan**
+
+> /prd-to-plan @prd/teamtrack.md
+
+**29. Combine into 10 phases and save the plan**
+
+> I approve the proposed functionality and build order, but I would prefer 10 implementation phases rather than 15.
+>
+> Consolidate the phases as follows:
+>
+> 1. Walking skeleton: tooling, layout, sign-in and profiles.
+> 2. Onboarding, passwords, scoping, employee directory and profile pages.
+> 3. Complete coaching workflow: drafts, sharing, editing, acknowledgment, addenda and follow-ups.
+> 4. Training catalog and protected materials.
+> 5. Training assignments, completion, reopening and overdue status.
+> 6. Development goals and progress updates.
+> 7. Session scheduling and attendance.
+> 8. Deactivation, transfer and reactivation, including session cleanup.
+> 9. Calendar Agenda and Month views with HTMX.
+> 10. Supervisor and employee dashboards, demo data completion and README documentation.
+>
+> Preserve all 102 user stories and approved PRD requirements. Consolidating phases must not remove functionality, validation, authorization or testing requirements.
+>
+> I approve incrementally developing the demo data command throughout the phases. Do not automatically reset or overwrite existing development data.
+>
+> Keep each phase independently usable and manually verifiable. Preserve the TDD approval checkpoints, full test suite, Ruff formatting, Ruff linting, browser verification, session logging, commits and pushes.
+>
+> Save the implementation plan to plans/teamtrack.md and display its complete contents for my review.
+>
+> Do not begin implementation or update PROMPTS.md yet.
+
+**30. Plan corrections, approval and this session log**
+
+> I approve the 10-phase implementation plan subject to the following corrections:
+>
+> 1. Use /calendar/ as the default Agenda URL, consistent with the approved research document.
+> 2. Selecting a date in the compact Agenda calendar changes the Agenda start date. The separate Schedule action opens the prefilled session creation form. Future dates in the full Month view support prefilled scheduling.
+> 3. Establish the shared profile validation mixin or decorator in Phase 1 and reuse it throughout subsequent phases.
+> 4. Create complete fictional employee profiles in Phase 1. Add enough fictional employees in Phase 2 to verify pagination, without overwriting existing records.
+> 5. Retain the plain session list and detail pages after implementing the calendar, including support for dashboard filter links.
+>
+> I approve the TrainingSession model name, the proposed transfer implementation sequence, and the non-destructive seed approach.
+>
+> Preserve all 102 user stories and all other approved requirements.
+>
+> Make these corrections and mark the plan Approved.
+>
+> Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections. End the entry with a short summary: the outcome, any places where I deviated from a recommended answer or asked follow-up questions, and anything that went sideways.
+>
+> Preserve all previous log entries.
+>
+> Do not begin implementation yet. Show me the corrections and the new session log.
+
+### Summary
+
+**Outcome:**
+- `plans/teamtrack.md` was written and marked **Approved**. It has 10 vertical-slice phases covering all 102 PRD user stories, each assigned to exactly one phase, plus a coverage table.
+- The plan's header records the durable decisions: apps, models and relationships, URLs, authorization, services, shared constants and the demo-data approach. Every phase lists its acceptance criteria and the per-phase workflow (TDD checkpoint, pytest, Ruff format, Ruff lint, browser verification, a log only on request, then commit and push).
+- No production code, dependencies or migrations were added.
+
+**Where I deviated from or extended the recommendation:**
+- **Phase count (prompt 29):** Claude proposed 15 thin phases. I combined them into 10: onboarding, passwords, scoping and the directory together; coaching in one phase; dashboards together with demo-data completion and the README.
+- **Demo data (prompt 29):** I approved building the seed command over the phases, as Claude suggested, and added the rule that it must never reset or overwrite existing development data.
+- **Corrections (prompt 30):**
+  - The Agenda URL is `/calendar/`, as in the research document. Claude had drafted `/calendar/agenda/`.
+  - Selecting a date in the compact calendar only moves the Agenda. The separate Schedule action and future dates in the Month view open the prefilled session form.
+  - The profile-check mixin is created in Phase 1, not Phase 2.
+  - Complete fictional profiles are created in Phase 1, and Phase 2 adds enough employees to test pagination.
+  - The plain `/sessions/` pages stay after the calendar is built and support the dashboards' filter links, where Claude's draft had the calendar replacing them.
+- **Approved as proposed:** the `TrainingSession` model name, putting access-follows-transfer in Phase 2 with session cleanup in Phase 8, and the idempotent, non-destructive seed.
+
+**Follow-up questions Claude raised:**
+- whether the 15-phase granularity was right, and which phases to merge or split
+- whether deactivation and transfer belonged after sessions
+- whether to approve the choices it made beyond the PRD: the `TrainingSession` name, the placement of stories 18–19 and the seed approach
+
+**What went sideways:**
+- **Empty first prompt.** Prompt 27 was only an editor-context marker for a `seed.py` that doesn't exist in the repo. Claude asked what was wanted instead of guessing.
+- **Plan didn't match the research URL.** Claude's first draft used `/calendar/agenda/` instead of the `/calendar/` the research had already settled, which prompt 30 corrected.
+- **Calendar interaction too loose.** The first draft blurred selecting a date in the compact calendar with scheduling. Prompt 30 separated them.
+
+---
+
+## 2026-12-10: Stack correction, project skills, calendar UI decision and PRD
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Check the Tailwind setup against the ThoughtTronix coursework project, add the professor's `research` and `prototype` skills, choose a calendar layout from prototype variants, and write and approve the PRD. No implementation.
+**Continues from** prompt 16 of the previous entry (same day). The numbering continues so no prompt is logged twice.
+
+### Prompts (in order, verbatim)
+
+**17. Check ThoughtTronix's Tailwind setup (read-only)**
+
+> Before proceeding, I have reviewed Lessons 11 and 12.
+>
+> Inspect the existing ThoughtTronix project's pyproject.toml and Tailwind-related configuration without modifying that project.
+>
+> Confirm which Tailwind integration package ThoughtTronix actually uses, its version, and how Tailwind and DaisyUI are configured. Compare this with our approved TeamTrack technology stack and identify any corrections needed.
+>
+> Preserve the existing calendar prototype and research findings.
+>
+> Do not install dependencies, modify files, begin implementation, or update PROMPTS.md yet. Report your findings and wait for my approval.
+>
+> Going forward, only update PROMPTS.md when I explicitly request a session log. Never rewrite or delete previous entries.
+
+**18. Approve the corrected stack and update the research document**
+
+> I approve switching to django-tailwind-cli==4.10.1 using the standalone Tailwind and DaisyUI approach from ThoughtTronix.
+>
+> Keep Django 6.1.4 and Python 3.14.7. Constrain Django to >=6.1,<6.2.
+>
+> Use a compatible, pinned standalone binary version and verify compatibility during implementation. Do not introduce Node or npm dependencies.
+>
+> Use a pinned HTMX 2.0.x version stored locally and direct header checks instead of adding django-htmx. Preserve the approved HTMX history restoration safeguards.
+>
+> Keep the corporate theme for now and follow ThoughtTronix's pytest and Ruff conventions.
+>
+> Update research/technical-research.md to reflect these corrected technology decisions, including why we changed our original choice and any remaining compatibility questions.
+>
+> Preserve the other approved research resolutions and the existing calendar prototype.
+>
+> Do not install packages, implement production functionality, or update PROMPTS.md yet. Report the research document changes and wait for my approval.
+
+**19. Approve research, correct the Vary header, add the `research` skill**
+
+> I approve the revised research document.
+>
+> One correction: when a view's response depends on both HX-Request and HX-History-Restore-Request, include both headers in the Vary configuration. Update the research recommendation and corresponding test expectations.
+>
+> Next, create .claude/skills/research/SKILL.md using the exact skill contents provided by my professor below:
+>
+> ---
+> name: research
+> description: Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent.
+> ---
+>
+> Spin up a **background agent** to do the research, so you keep working while it reads.
+>
+> Its job:
+>
+> 1. Investigate the question against **primary sources** (official docs, source code, specs, first-party APIs), not a secondary write-up of them. Follow every claim back to the source that owns it.
+> 2. Write the findings to a single Markdown file, citing each claim's source.
+> 3. Save it where the repo already keeps such notes; match the existing convention, and if there is none, put it somewhere sensible and say where.
+> Save the file.
+>
+> Preserve the skill contents exactly. Do not invoke the skill yet, install dependencies, begin implementation, or update PROMPTS.md. Confirm the file was created.
+
+**20. Folder tree for the `prototype` skill (no file contents)**
+
+> .claude/
+> └── skills/
+>     └── prototype/
+>         ├── SKILL.md
+>         ├── LOGIC.md
+>         └── UI.md
+
+**21. Create the three `prototype` skill files**
+
+> Create the following three files using my professor's exact skill contents. Do not customize, summarize, or rewrite them. The BEGIN FILE and END FILE markers are separators and should not be included in the files.
+>
+> BEGIN FILE: .claude/skills/prototype/SKILL.md
+>
+> ---
+> name: prototype
+> description: Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a UI should look like.
+> disable-model-invocation: true
+> ---
+>
+> # Prototype
+>
+> A prototype is **throwaway code that answers a question**. The question decides the shape.
+>
+> ## Pick a branch
+>
+> Identify which question is being answered from the user's prompt and current context:
+>
+> - **"Does this logic / state model feel right?"** → [LOGIC.md](LOGIC.md). Build a single shareable HTML file (free-play controls and tabbed guided walkthroughs) that pushes the state model through cases that are hard to reason about on paper, and that a non-developer can drive.
+> - **"What should this look like?"** → [UI.md](UI.md). Generate several radically different UI variations so the user can compare them and choose or combine a direction.
+>
+> If the question is ambiguous, ask the user which decision they want the prototype to answer. Do not guess.
+>
+> ## Rules that apply to both
+>
+> 1. **Restate the question.** Before building, restate the specific design question the prototype will answer. Keep the scope narrow enough that the user can make a decision from it.
+>
+> 2. **Match the project context.**
+>    - If an existing project or UI convention exists, prototype within that context and follow its structure, styling, and conventions.
+>    - If the relevant project structure or UI does not exist yet, do not create production architecture just to host the prototype. Use a clearly marked standalone prototype instead.
+>    - For greenfield UI work, use any stack or technical constraints explicitly established in project documentation or the current conversation. If the UI stack is still unknown, ask the user before choosing one.
+>
+> 3. **Keep it trivial to run.** A logic prototype is a single HTML file the user can open directly. A standalone UI prototype should be similarly easy to open or run. If prototyping inside an existing project, use the project's normal development command rather than inventing a separate toolchain.
+>
+> 4. **No persistence by default.** State lives in memory. Persistence is something to prototype only when the question specifically depends on it. If a database or file is required, use clearly disposable local data.
+>
+> 5. **Skip the polish.** No tests, no abstractions, no error handling beyond what makes the prototype runnable and useful.
+>
+> 6. **Surface the state.** After every action (logic) or on every variant switch (UI), print or render the full relevant state so the user can see what changed.
+>
+> 7. **Capture it when done** Once the question is answered, record the chosen direction and why in the current session. Continue the planning conversation using the chosen direction. Keep prototype artifacts in a `prototypes/` directory.
+>
+> END FILE
+>
+> BEGIN FILE: .claude/skills/prototype/LOGIC.md
+>
+> # Logic Prototype
+>
+> A single, self-contained HTML file (a **shareable demo**) that lets anyone drive a state model by clicking buttons. Use this when the question is about **business logic, state transitions, or data shape**: the kind of thing that looks reasonable on paper but only feels wrong once you push it through real cases.
+>
+> Because it's one file with nothing to install, you can hand it to a non-developer (a designer, a PM, a domain expert) and let them feel the model for themselves. So it speaks their language, not the code's.
+>
+> ## When this is the right shape
+>
+> - "I'm not sure if this state machine handles the edge case where X then Y."
+> - "Does this data model actually let me represent the case where..."
+> - "I want to feel out what the API should look like before writing it."
+> - Anything where someone wants to **press buttons and watch state change**.
+>
+> If the question is "what should this look like," this is the wrong branch. Use [UI.md](UI.md).
+>
+> ## Process
+>
+> ### 1. Restate the question
+>
+> Before writing code, write down what state model and what question you're prototyping. One paragraph, at the top of the demo (in a visible intro, not just a comment). A logic prototype that answers the wrong question is pure waste, so make the question explicit so it can be checked by the user.
+>
+> ### 2. Isolate the logic
+>
+> Put the actual logic that answers the question in a single `<script>` block written as a small, pure module. Keep the page around it as a thin shell.
+>
+> The right shape depends on the question:
+>
+> - **A pure reducer**: `(state, action) => state`. Good when actions are discrete events and state is a single value.
+> - **A state machine**: explicit states and transitions. Good when "which actions are even legal right now" is part of the question.
+> - **A small set of pure functions** over a plain data type. Good when there's no implicit current state, just transformations.
+> - **A class or module with a clear method surface** when the logic genuinely owns ongoing internal state.
+>
+> Pick whichever shape best fits the question being asked, *not* whichever is easiest to wire to a page. Keep it pure: no DOM, no `document`, no button handlers reaching inside it. The page calls into it; nothing flows the other direction.
+>
+> ### 3. Build the shareable HTML file
+>
+> One file, plain HTML/CSS/JS: no framework, no bundler, no server, everything inline so it opens by double-click and survives being emailed around. Anyone should be able to run it by opening it.
+>
+> Write it for a non-developer. Every label is in **domain language**, not code: buttons and state read like the business, not the reducer. Explain in plain words what's happening.
+>
+> Lay it out with a clean hierarchy, top to bottom:
+>
+> 1. **Title and one-line explanation** of what this demo lets you explore (the question from step 1).
+> 2. **Current state**: the full relevant state, rendered as a readable panel (labelled fields, not a raw JSON dump), re-rendered after every click so the change is visible. Where it helps a non-developer follow, call out what just changed.
+> 3. **Free-play buttons**: one button per action, always available, so anyone can poke at the model in any order. Each click dispatches its action and re-renders the state.
+> 4. **Guided walkthroughs**: a set of **scenarios**, one per tab. Each tab holds a short plain-language description of the scenario (the situation it sets up and what to watch for) and underneath it, the ordered **buttons to press** for that scenario. Each step is a real button: clicking it performs that action and moves to the next step. Starting a walkthrough resets to a known initial state so the scenario runs the same way every time.
+>
+> Choose scenarios that demonstrate the awkward cases, the ones hard to reason about on paper: the happy path, a tricky edge case, an attempt at something that should be illegal.
+>
+> Keep it beautiful but restrained: clean typography, generous spacing, one accent colour. No animations, no gimmicks: nothing that competes with the state and the buttons.
+>
+> ### 4. Hand it over
+>
+> Store the prototype in the project's `prototypes/` directory and keep it separate from production code. Notify the user of the prototype's location.
+>
+> They'll click through the walkthroughs and free-play whenever they get to it; the interesting moments are when they say "wait, that shouldn't be possible" or "huh, I assumed X would be different"; those are the bugs in the _idea_, which is the whole point. If they want new actions or a new scenario, add them. Prototypes evolve.
+>
+> Once it answers its question, continue the planning conversation using the chosen direction.
+>
+> ## Anti-patterns
+>
+> - **Don't add tests.** A prototype that needs tests is no longer a prototype.
+> - **Don't wire it to the real database.** Use in-memory state unless the question is specifically about persistence.
+> - **Don't generalise.** No "what if we wanted to support X later." The prototype answers one question.
+> - **Don't blur the logic and the page together.** If the pure module references the DOM, `document`, or button handlers, it's no longer liftable. Keep the page as a thin shell over a pure module.
+> - **Don't reach for a framework, bundler, or server.** One file the recipient double-clicks; a React app or a dev server defeats "shareable".
+> - **Don't promote the prototype directly into production.** Keep the prototype in `prototypes/` and implement the validated behavior later with the normal production feedback loops.
+>
+> END FILE
+>
+> BEGIN FILE: .claude/skills/prototype/UI.md
+>
+> # UI Prototype
+>
+> Generate **several radically different UI variations** so the user can compare them in the browser, choose one, or combine parts from several.
+>
+> If the question is about logic/state rather than what something looks like, this is the wrong branch. Use [LOGIC.md](LOGIC.md).
+>
+> ## When this is the right shape
+>
+> - "What should this page look like?"
+> - "I want to see a few options for this dashboard before committing."
+> - "Try a different layout for the settings screen."
+> - "This is a new project. What should the UI convention be?"
+> - Any time a visual or interaction decision is easier to judge by seeing alternatives than discussing them in text.
+>
+> ## First determine the project context
+>
+> Before generating variants, determine whether the project already has an established UI convention.
+>
+> ### Existing UI: prototype within the convention
+>
+> If an established UI exists, use its real context: page shell, navigation, typography, spacing, components, data density, styling system, and interaction patterns.
+>
+> Prefer an existing page when one can reasonably host the prototype. Keep the route, data fetching, params, auth, and surrounding UI intact. Swap only the uncertain part.
+>
+> If the feature has no existing page, create a clearly marked throwaway prototype using the project's existing routing and UI conventions. Do not invent a second design system just for the prototype.
+>
+> ### No existing UI: establish the convention
+>
+> If the project has no established UI, the prototype's purpose is to help the user **choose the project's UI convention before production pages are built**.
+>
+> First determine the intended UI stack in this order:
+>
+> 1. project documentation such as `CLAUDE.md` or the README
+> 2. UI-stack constraints explicitly stated in the current conversation
+> 3. if still unknown, ask the user before generating variants
+>
+> Do not guess the stack.
+>
+> Create several radically different versions of the UI target the user asked to explore. If no specific target was given and the project has no established UI convention, use a representative application page to help establish that convention. Use realistic domain content and enough common UI elements to judge:
+>
+> - navigation and page shell
+> - information hierarchy and density
+> - typography and spacing
+> - cards, tables, forms, buttons, and status indicators where relevant
+> - primary actions and interaction patterns
+> - responsive behavior
+>
+> Do **not** scaffold or restructure the production application merely to host the prototype. Create a clearly marked standalone prototype, such as `prototypes/ui-convention.html`, that can be opened directly in the browser.
+>
+> If the intended production UI stack is known, use a lightweight standalone version of that stack when possible. For example, a Tailwind/DaisyUI project may use their browser/CDN setup in the prototype without creating the production Django or asset pipeline. If the stack is unknown, ask the user rather than silently choosing one.
+>
+> Start with one representative page. Add a second only when an important convention cannot be judged from the first.
+>
+> ## Process
+>
+> ### 1. State the question and pick N
+>
+> Default to **3 variants**. Cap at 5.
+>
+> Write the prototype question in one line. Examples:
+>
+> > "Three variants of the existing settings page, preserving the current project shell."
+>
+> > "Three radically different ATS dashboard directions to establish the project's UI convention."
+>
+> ### 2. Generate radically different variants
+>
+> Each variant must satisfy the same user goal and use realistic content.
+>
+> Variants must be **structurally different**: different layout, information hierarchy, navigation, density, or primary affordance. Different colours, copy, border radius, or slightly altered card grids do not count.
+>
+> When an existing UI convention exists, preserve it while varying the uncertain design decision.
+>
+> When no convention exists, deliberately explore different project directions. For example, one variant might use a dense sidebar dashboard, another a workflow-centered workspace, and another a restrained list/detail interface.
+>
+> If two drafts are too similar, redo one.
+>
+> ### 3. Make variants easy to compare
+>
+> Present all variants through one prototype and provide a small, visually separate switcher.
+>
+> The switcher should:
+>
+> - cycle backward and forward through variants
+> - show the current variant key and short name
+> - support keyboard `←` and `→` when focus is not inside an input
+> - keep the selected variant stable on reload when practical
+> - remain visually distinct from the design being evaluated
+>
+> Adapt the switcher to the existing project when one exists. In a standalone greenfield prototype, use plain HTML/JS plus the declared UI stack when it can run without production scaffolding. Do not introduce an unrelated framework, bundler, server, or production dependency solely for the prototype.
+>
+> ### 4. Keep prototype behavior safe
+>
+> Use realistic data, but do not wire variants to real destructive mutations. Stub interactions or keep state in memory unless the interaction itself is what needs to be evaluated.
+>
+> Surface enough state or feedback that the user can understand what each interaction does.
+>
+> ### 5. Hand it over and iterate
+>
+> Show the user how to open the prototype and switch variants.
+>
+> Useful feedback often combines ideas:
+>
+> > "Use B's navigation, C's information density, and A's form layout."
+>
+> Revise or add a variant when needed. The goal is a decision, not a winner on the first pass.
+>
+> ### 6. Capture the answer and clean up
+>
+> Once the prototype answers its question, record the chosen direction and why, then capture the prototype the way the [SKILL](SKILL.md) describes.
+>
+> ## Anti-patterns
+>
+> - **Variants that differ only in colour or copy.** Real variants disagree about structure or interaction.
+> - **Ignoring an existing UI convention.** Prototype the uncertain part without redesigning the whole project.
+> - **Creating production architecture to host a greenfield prototype.** The prototype should help choose conventions before production structure depends on them.
+> - **Using a different UI framework merely to create variety.** Variants should disagree about design, not change the project's technical stack.
+> - **Sharing so much layout code that every variant looks the same.** Reuse only what should truly remain constant.
+> - **Wiring variants to real mutations.** Use stubs or in-memory state unless mutation behavior is the question.
+>
+> END FILE
+>
+> Confirm all three files were created with the supplied contents. Preserve the existing calendar prototype and research document. Do not invoke the skill, begin implementation, install dependencies, or update PROMPTS.md yet. Wait for my next instruction.
+
+**22. Calendar layout variants (`/prototype`, UI branch)**
+
+*(Before this prompt, `/skills` was run locally. It's a CLI command, not a prompt, and its output was "No changes".)*
+
+> /prototype Explore three structurally different calendar UI layouts for TeamTrack to determine which is most practical for a supervisor managing individual and group uptraining sessions.
+>
+> Use the UI branch of the prototype skill.
+>
+> Preserve prototypes/calendar.html as the original prototype and use its existing design as the basis for variant A.
+>
+> Create a standalone prototypes/calendar-variants.html containing three comparable variants:
+>
+> - A: Traditional monthly calendar with a separate upcoming-week tab.
+> - B: Monthly calendar with a selected-day agenda and session details alongside it.
+> - C: Agenda-first workspace with a compact monthly calendar for date navigation.
+>
+> Use the same fictional sessions across all three variants, including busy days, individual and group sessions, and cancelled sessions.
+>
+> Preserve our previously approved scheduling requirements. Use Tailwind and DaisyUI with the corporate theme.
+>
+> Include the variant switcher specified in the prototype skill.
+>
+> The design question is which layout allows a supervisor to quickly understand upcoming training, identify busy days, review session details, and schedule new sessions.
+>
+> Do not introduce production dependencies, Django models, views, migrations, or production functionality.
+>
+> Tell me how to open and compare the variants. Wait for my feedback before recording a design decision. Do not update PROMPTS.md yet.
+
+**23. Calendar review results and decision**
+
+> I completed the browser review and manual verification of the calendar prototype.
+>
+> I reviewed all three variants. I initially preferred B but ultimately selected C because its agenda-first layout provides more useful session information at a glance while maintaining a compact monthly calendar for navigation.
+>
+> My approved design combines:
+> - Variant C as the default Agenda view, including its compact calendar, expandable session details, filters, busy-day indicators and upcoming seven-day statistics.
+> - Variant A as a separate full Month view, including session titles, times, individual and group indicators, and visibly cancelled sessions.
+> - Agenda and Month tabs for switching between views.
+> - The existing corporate theme and application sidebar.
+>
+> Both views must use the same underlying session data and scheduling rules.
+>
+> I manually verified:
+> - Calendar date selection and expanded session details.
+> - Attendee information.
+> - Attendance restrictions for future sessions.
+> - Attendance and edit buttons displaying their intended prototype placeholders.
+> - Cancellation preserving session history and preventing attendance recording.
+> - Overlapping employee sessions being rejected.
+> - Successful creation of a valid session.
+> - Individual and group filters.
+> - Showing and hiding cancelled sessions.
+> - Cancelling a group session removes it from the active group list, and enabling Show cancelled makes it visible again.
+>
+> All tested prototype behaviors worked as expected. The actual attendance and editing forms remain production implementation requirements.
+>
+> Record the design decision, alternatives considered, reasoning, and manual verification results in prototypes/calendar-decisions.md.
+>
+> Update our established design decisions to reflect the approved Agenda and Month views without removing previously approved business rules.
+>
+> Preserve both existing prototype HTML files.
+>
+> Do not begin production implementation or update PROMPTS.md yet. Confirm the documented decisions and wait for my next instruction.
+
+**24. Generate the PRD (`/to-prd`)**
+
+> /to-prd
+>
+> Generate the complete TeamTrack product requirements document using our approved grill-me decisions, technical research, and calendar prototype decisions.
+>
+> Resolve the remaining calendar questions as follows:
+> - The Agenda view displays 14 days beginning with the selected date. Upcoming statistics cover the next seven days.
+> - A busy day contains three or more active, non-cancelled sessions.
+> - Expandable session details are included in the server-rendered page rather than fetched separately.
+>
+> Use prototypes/calendar-decisions.md and research/technical-research.md as references.
+>
+> Preserve all previously approved business rules, authorization requirements, validation rules, technology choices, testing expectations, and scope boundaries.
+>
+> Save the PRD to prd/teamtrack.md.
+>
+> Do not begin implementation or generate the implementation plan yet. Display the complete PRD for my review. Do not update PROMPTS.md until I approve the PRD.
+
+**25. PRD corrections**
+
+> The PRD looks good overall. Before final approval, make the following targeted corrections:
+>
+> 1. Clarify that the employee's current supervisor can edit or delete draft and shared-but-unacknowledged coaching records. The original author remains unchanged.
+> 2. A coaching follow-up date cannot precede the conversation date.
+> 3. Session notes are optional.
+> 4. Require at least one attendee when creating a session.
+> 5. Employees may view their own attendance status but not other attendees' individual attendance statuses.
+> 6. If employee transfer or deactivation removes the last attendee from a future session, automatically cancel that session and preserve its history.
+> 7. Check the actual PRD file for duplicated or malformed text, particularly user story 68 and the Training course fields paragraph. Correct only actual document errors.
+> 8. Confirm that ended sessions requiring attendance are sessions with at least one attendee still marked Pending.
+>
+> Preserve all other approved requirements and decisions. Do not expand the project scope.
+>
+> Show me the changes made. Do not begin implementation, generate the plan, or update PROMPTS.md yet.
+
+**26. Approve PRD and request this session log**
+
+> I approve the corrected PRD. Update its status to Approved.
+>
+> Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections. Include all prompts since the last recorded entry without duplicating previously logged prompts.
+>
+> End the entry with a short summary: the outcome, any places where I deviated from a recommended answer or asked follow-up questions, and anything that went sideways.
+>
+> Preserve all previous log entries.
+>
+> Do not begin implementation or generate the implementation plan yet. Show me the new log entry for review.
+
+### Summary
+
+**Outcome:**
+- **Corrected Tailwind and HTMX stack:** `django-tailwind-cli==4.10.1` with the standalone Tailwind-plus-daisyUI build and no Node or npm, `django>=6.1,<6.2`, htmx 2.0.x stored locally with direct header checks and no `django-htmx`, the corporate theme, and ThoughtTronix's pytest and Ruff conventions. `research/technical-research.md` was revised (Revision 1, new risk R8, and the two-header `Vary` rule).
+- **Skills:** the professor's `research` skill and three-file `prototype` skill were added exactly as given.
+- **Calendar prototype:** three variants were built in `prototypes/calendar-variants.html`. The user reviewed them and approved a combined design (C's Agenda view as the default plus A's Month view), recorded in `prototypes/calendar-decisions.md`.
+- **PRD:** `prd/teamtrack.md` was written (102 user stories), corrected, and marked **Approved**.
+- No production code, dependencies or migrations were added.
+
+**Where I deviated from or extended the recommendation:**
+- **Tailwind package (prompts 17–18):** I chose npm mode in prompt 16, against the standalone mode Claude had recommended, to match my coursework. Checking ThoughtTronix showed the coursework actually used a different package, `django-tailwind-cli`, so I approved switching to it. I also set the Django version range myself.
+- **htmx (prompt 18):** I confirmed direct header checks with no `django-htmx`, matching Claude's slight preference, and chose to keep the corporate theme.
+- **Vary header (prompt 19):** I corrected the research to vary on **both** `HX-Request` and `HX-History-Restore-Request`, not just `HX-Request`.
+- **Calendar layout (prompt 23):** I first preferred variant B, then chose C, and combined it with A as a separate Month view. This replaced the original upcoming-week tab.
+- **Open calendar questions (prompt 24):** I settled them: a 14-day agenda, 7-day statistics, a busy threshold of 3 or more active sessions, and session details rendered in the page.
+- **PRD rules added (prompt 25):** the current supervisor edits or deletes unacknowledged coaching (author unchanged); follow-up date not before the conversation date; session notes optional; at least one attendee; employees see only their own attendance status; a future session left with no attendees is cancelled automatically. I also confirmed the Needs Attention definition: ended, non-cancelled sessions with at least one Pending attendee.
+
+**Follow-up questions Claude raised:**
+- whether to add `django-htmx` or check headers directly
+- whether to update the research document's section 6
+- what the `prototype` skill files should contain, when prompt 20 gave only a folder tree
+- three PRD interpretations: what "needs attendance" means, who can edit coaching records, and whether sessions have a notes field
+
+**What went sideways:**
+- **Wrong Tailwind package researched.** The first research document (section 6) and the npm-mode decision assumed the coursework used `django-tailwind`. Claude took the name from the conversation without checking ThoughtTronix. That cost a revision round in prompts 17–18. The original section is kept, marked superseded, as 6a.
+- **Unrequested log entries.** Claude added prompts 15 and 16 to the previous log entry without being asked. In prompt 17 I said to update `PROMPTS.md` only when explicitly requested. Those entries are kept as they are, per the never-rewrite rule.
+- **Blocked sources.** The PyPI web page returned a bot-challenge page and the django-tailwind-cli docs site failed to resolve. Claude used PyPI's JSON API and the GitHub changelog instead, and listed the docs check as an open setup question.
+- **Incomplete instruction.** Prompt 20 contained only a folder tree. Claude asked for the file contents instead of inventing them.
+- **Prototype testing.** Claude checked the prototypes only for syntax and logic in Node and never opened them in a browser. All browser verification was mine (prompt 23).
+- **No PRD errors found.** In the prompt 25 review of story 68 and the Course fields paragraph, no duplicated or malformed text turned up, so nothing in those passages changed.
+
+---
+
+## 2026-12-10: Design interview (`/grill-me`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Stress-test the TeamTrack design one decision at a time before writing a PRD. No implementation.
+
+### Prompts (in order, verbatim)
+
+**1. Skill invocation**
+
+> /grill-me I want to build TeamTrack, an employee coaching and development management system. Supervisors will manage employee profiles, document coaching and feedback, assign training, schedule individual and group uptraining sessions through a calendar, and track employee development goals. Employees will be able to view their own records, acknowledge coaching, complete assigned training, and provide progress updates on their goals. I want the application to be practical for a supervisor managing a team of employees.
+
+*(Ran `/login` locally during this step; it was a CLI command, not a prompt.)*
+
+**2. Answer to Q1 (roles and data scoping) and correction on the user model**
+
+> I choose B. Each supervisor should only have access to their assigned employees, and employees should only have access to their own records. Django's built-in admin can manage supervisor accounts without introducing additional management or HR roles.
+>
+> We have already run the initial Django migrations, so I prefer using Django's built-in User model with a linked Profile to manage roles and supervisor-employee relationships.
+
+**3. Answer to Q2 (how roles are represented, transfers)**
+
+> I choose A. The Profile should contain an explicit role and supervisor relationship, with validation to prevent invalid assignments.
+>
+> Records should follow the employee when they transfer to another supervisor. The new supervisor should have access to their full history, and the previous supervisor should lose access.
+>
+> Coaching records should retain the identity of the supervisor who originally documented them for accountability and historical accuracy.
+>
+> I agree with limiting supervisor selection to valid supervisor accounts and ensuring users without a valid Profile are denied access rather than causing application errors.
+
+**4. Answer to Q3 (acknowledgment and locking)**
+
+> I choose B. Employees should be able to acknowledge coaching with an optional comment. The acknowledgment should clearly state that it confirms receipt and review, not necessarily agreement.
+>
+> Once acknowledged, the original coaching record and employee comment should be locked. Supervisors can append dated addenda for corrections or additional information without modifying the original record. Each addendum should identify its author.
+>
+> I agree that supervisors can only delete unacknowledged records and that employees cannot edit their comments after acknowledgment.
+>
+> These restrictions should be enforced on the server, not just by hiding edit and delete buttons.
+
+**5. Answer to Q4 (coaching record types, drafts, fields)**
+
+> I choose A. Use one CoachingRecord model with the following types:
+>
+> - Coaching
+> - Positive Feedback
+> - Corrective Feedback
+> - Check-in
+>
+> All types should follow the same acknowledgment and locking process.
+>
+> I also want drafts. Supervisors should be able to save unfinished records without employees seeing them until they are shared.
+>
+> I agree with the proposed field list. Expectations or next steps and the follow-up date should be optional because not every coaching or feedback discussion requires further action.
+>
+> Draft records should never be accessible to employees, even through a direct URL.
+
+**6. Answer to Q5 (training catalog and completion)**
+
+> I choose A with a shared training catalog.
+>
+> Training courses should include a title, description, optional external resource link, optional uploaded training material, and estimated completion time.
+>
+> Supervisors should be able to assign a course to multiple employees on their own team at once. Employees should not have duplicate active assignments for the same course.
+>
+> Employees can mark their own training complete with an optional completion note. Completion should record a timestamp. Supervisors can reopen assignments for their own employees.
+>
+> I agree that overdue status should be calculated rather than stored.
+>
+> Supervisors should only be able to edit or delete catalog courses they created. Courses with existing assignments should be protected from deletion. Training assignments and associated employee information must remain private to the employee and their current supervisor.
+
+**7. Answer to Q6 (uptraining sessions)**
+
+> I choose B. Uptraining sessions should optionally link to a training course without automatically completing training assignments.
+>
+> 1. Supervisors should record attendance as Pending, Attended, Absent, or Excused.
+>
+> 2. Supervisors can schedule individual or group sessions for their own employees. Employees can view sessions they are assigned to but cannot create or modify sessions.
+>
+> 3. Use America/Chicago with USE_TZ = True.
+>
+> 4. Recurring sessions are out of scope for this version.
+>
+> Sessions should also enforce the following business rules:
+> - End time must be after start time.
+> - Employees cannot be scheduled for overlapping active sessions.
+> - Employees cannot be added to the same session twice.
+> - Supervisors can cancel sessions while preserving their history.
+> - Attendance cannot be recorded for cancelled sessions.
+>
+> I also want uploaded training materials to require authentication to access, rather than being publicly accessible through direct URLs.
+
+**8. Answer to session edge cases and Q7 (development goals)**
+
+> For the session edge cases:
+>
+> (a) Yes. Attendance can only be recorded once the session has ended.
+>
+> (b) Yes. Remove transferred employees from future non-cancelled sessions with their previous supervisor while preserving historical attendance records. Ensure historical sessions do not give previous supervisors access to the employee's other records.
+>
+> For development goals, I choose A.
+>
+> 1. I agree with the proposed fields, including optional measurable success criteria. I want the target date to be required so supervisors can track deadlines and overdue goals.
+>
+> 2. I agree with append-only progress updates, including an optional percentage between 0 and 100.
+>
+> 3. Both the employee and their current supervisor can post updates. Each update should identify its author and timestamp.
+>
+> 4. Only the current supervisor can complete, cancel, or reopen a goal. Completed and cancelled goals are read-only unless reopened.
+>
+> 5. No drafts. Goals should be visible to employees immediately.
+>
+> Overdue goals should be calculated based on their target date and active status rather than stored as a separate status.
+
+**9. Answer to Q8 (calendar UI)**
+
+> I choose A. I want a monthly calendar grid with previous and next month navigation, a Today button, and an upcoming week list view.
+>
+> 1. Supervisors see sessions they own, and employees see sessions they are assigned to. Cancelled sessions remain visible but are crossed out and clearly labeled as cancelled.
+>
+> 2. Keep the calendar dedicated to uptraining sessions. Training deadlines and goal target dates should appear on the dashboard instead.
+>
+> 3. I prefer Tailwind CSS and daisyUI rather than Bootstrap because I have experience using them in previous coursework and included them in my project proposal.
+>
+> Use HTMX for calendar navigation and switching between calendar and list views without a full page reload.
+>
+> Supervisors should be able to select a date on the calendar to open a session creation form with that date prefilled.
+
+**10. Answer to Q9 (dashboards, profile fields, notifications)**
+
+> I choose A. I agree with the proposed dashboard sections for both supervisors and employees. Dashboard counts should link to the corresponding filtered lists.
+>
+> 1. Use a consistent 7-day window for upcoming deadlines and sessions.
+>
+> 2. Employee profiles should include:
+> - First and last name
+> - Email
+> - Employee ID
+> - Job title
+> - Department or team name
+> - Hire date
+> - Assigned supervisor
+>
+> Employee ID and job title should be required. Department and hire date can be optional. Phone number is unnecessary.
+>
+> I agree with separate tabs for coaching, training, goals, and sessions on the employee profile page.
+>
+> 3. Email notifications are out of scope. The dashboard will serve as the notification center.
+>
+> For coaching follow-ups, supervisors should be able to mark a follow-up complete so it no longer appears under Needs Attention.
+>
+> My previous coursework used django-tailwind with daisyUI. I would prefer to follow that setup for consistency.
+
+**11. Answer to Q10 (account creation, passwords, deactivation)**
+
+> I choose B.
+>
+> Supervisors should also have a required employee ID and job title.
+>
+> I agree with the follow-up resolution. Follow-up completion should be a separate workflow field that records the completion timestamp and supervisor. An automatic addendum should document the action without modifying the original coaching content.
+>
+> 1. Supervisors can reset passwords for their assigned employees using temporary passwords that require a change at the next login.
+>
+> 2. Supervisors can deactivate their assigned employees, but only administrators can reactivate them. Deactivation must preserve all historical records and prevent further access.
+>
+> 3. Use Django's built-in LoginView and LogoutView with daisyUI styling. Users should land on their respective dashboards after login, unless a required password change must occur first.
+>
+> Only administrators can create supervisor accounts or transfer employees between supervisors.
+>
+> Temporary passwords must never be stored in plain text.
+
+**12. Answer to Q11 (app structure, build order, testing) and process requirements**
+
+> I agree with the proposed deactivation handling.
+>
+> I choose B for the app structure and agree with the proposed build order.
+>
+> A few additional requirements before we finalize the design:
+>
+> - The main employee directory must support search, sorting, filtering, and pagination.
+> - Training assignments must have a required due date.
+> - Use TDD for important business rules and authorization behaviors.
+> - Each implementation phase must pass the full automated test suite, formatting, linting, and manual browser verification before being committed and pushed to GitHub.
+> - Manual browser verification is required, even though automated browser testing is not.
+> - Document all AI development sessions in PROMPTS.md.
+>
+> Before implementation, I also need to research the technical decisions, create and evaluate a calendar UI prototype, and review and approve the PRD and implementation plan.
+>
+> Keep payroll, timekeeping, shift scheduling, HR integrations, external calendar integrations, email notifications, recurring sessions, and multi-organization support out of scope.
+>
+> Use fictional employee data and provide demo accounts for testing.
+>
+> Please confirm the final design decisions and conclude the interview without beginning implementation.
+
+**13. Final open items**
+
+> I agree with the proposed directory search, sorting, filtering, and pagination options, including 25 employees per page.
+>
+> Temporary passwords should remain valid until the employee changes their password or the supervisor resets it again. A time-based expiration is out of scope for this version.
+>
+> Protected training materials should require both authentication and a valid Profile.
+>
+> Please preserve these decisions for the PRD. Do not begin implementation.
+
+**14. Session log request**
+
+> Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections. End the entry with a short summary: the outcome, any places where I deviated from a recommended answer or asked follow-up questions, and anything that went sideways.
+
+**15. Technical research request**
+
+> Before implementation, research the following technical decisions using official documentation:
+>
+> 1. Django Profile relationships and object-level authorization.
+> 2. Conditional UniqueConstraint for preventing duplicate active training assignments.
+> 3. Session overlap validation and transaction handling with SQLite.
+> 4. Protected file downloads using Django FileResponse.
+> 5. HTMX partial rendering and browser history for calendar navigation.
+> 6. django-tailwind and daisyUI compatibility with our current environment.
+>
+> Document the findings in research/technical-research.md, including the questions investigated, source links, alternatives considered, limitations, and recommended decisions for TeamTrack.
+>
+> Keep the research focused and concise. Identify anything that could prevent our planned workflows from working correctly.
+>
+> Do not begin implementation.
+
+*Result:* Wrote `research/technical-research.md` from official Django, SQLite, htmx, django-htmx, django-tailwind and daisyUI docs. It found seven risks (R1–R7). The most important is that the planned Profile auto-create signal conflicts with the required unique `employee_id`, so the recommendation is to create User and Profile together in a service instead.
+
+**16. Approve research, choose npm mode, request calendar prototype**
+
+> I approve the seven proposed research resolutions. Use django-tailwind with npm mode to match my previous coursework.
+>
+> Next, create a standalone calendar UI prototype in prototypes/calendar.html using fictional data.
+>
+> The prototype should demonstrate:
+> - Monthly calendar grid with previous, next, and Today controls.
+> - Upcoming-week list view.
+> - Individual and group uptraining sessions.
+> - Session titles and times.
+> - Clearly distinguished cancelled sessions.
+> - A date selection that demonstrates scheduling a new session.
+> - A clean, professional supervisor-facing layout.
+>
+> Use Tailwind and daisyUI for the prototype. Include enough fictional sessions to evaluate readability when multiple sessions occur on the same day.
+>
+> This is a prototype only. Do not implement Django models, views, migrations, or production functionality yet.
+>
+> Tell me how to open and evaluate the prototype in my browser.
+
+*Result:* Created `prototypes/calendar.html`, a single file that loads Tailwind 4.3.5 and daisyUI 5.8.1 from a CDN and runs on plain JavaScript with in-memory fictional data. **Deviation from the research recommendation:** the user chose django-tailwind **npm mode** instead of the recommended standalone mode (`4s`), to match earlier coursework. That means the real app will need `NPM_BIN_PATH = "npm.cmd"` on Windows.
+
+### Summary
+
+**Outcome:** Eleven design questions were resolved, covering roles and access, coaching records, training, sessions, goals, the calendar UI, dashboards, accounts, app structure, build order and testing. The decisions are confirmed and are being kept for `/to-prd`. No code was written and no files were changed except this log.
+
+**Where I deviated from or extended the recommended answer:**
+- **Q1/Q2, user model:** I corrected Claude's claim that migrations hadn't been run (they had) and chose the built-in User with a linked Profile instead of a custom user model.
+- **Q5, training:** I added uploaded course materials, creator-only edit and delete for courses, and deletion protection for courses that have assignments.
+- **Q6, sessions:** I added explicit session rules (no overlaps, no duplicate attendees, cancel instead of delete, no attendance on cancelled sessions). I overrode Claude's view that publicly reachable course files were acceptable and required login to download them.
+- **Session edge case (a):** I chose a stricter rule. Attendance can be recorded only after the session *ends*, not after it starts.
+- **Q7, goals:** I made the target date required (it was proposed as optional).
+- **Q8, calendar:** I chose Tailwind CSS with daisyUI instead of the recommended Bootstrap, and added HTMX, a Today button and click-a-date-to-schedule.
+- **Q9, dashboards and profile:** I added a required employee ID, dropped phone, and added "mark follow-up complete." I chose django-tailwind (matching earlier coursework) over the suggested Tailwind standalone CLI.
+- **Q11, structure and process:** I added directory search, sort, filter and pagination; a required training due date; test-driven development; checks each phase must pass before commit; logging in PROMPTS.md; a research step and calendar prototype before coding; fictional data and demo accounts; and an explicit out-of-scope list.
+- **Final:** I chose no time-based expiry for temporary passwords, and required both login and a valid Profile to download training materials.
+
+**Follow-up questions Claude raised along the way:** transfer behavior for records and future sessions, attendance timing, the conflict between marking a follow-up complete and the coaching lock (resolved with a separate field plus an automatic addendum), whether supervisors need Profile fields, deactivation side effects, how directory filters work, and how long temporary passwords last.
+
+**What went sideways:**
+- In Q1, Claude said the initial migrations hadn't been run, but `db.sqlite3` already existed and they had. I corrected this in my next answer, and the design switched to a linked Profile.
+- Claude saved the design decisions and workflow rules to its own memory folder (outside the repo) so they'd carry into the next session. They are not in the repository yet; the PRD will be the official record.

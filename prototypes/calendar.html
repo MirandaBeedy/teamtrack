@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en" data-theme="corporate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TeamTrack Calendar Prototype</title>
+  <!-- Prototype only: CDN builds. The real app compiles Tailwind and daisyUI with django-tailwind (npm mode). -->
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5.8.1/daisyui.css" rel="stylesheet" type="text/css">
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5.8.1/themes.css" rel="stylesheet" type="text/css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+  <style>
+    .cal-cell { min-height: 7.5rem; }
+    @media (max-width: 639px) { .cal-cell { min-height: 4rem; } }
+  </style>
+</head>
+<body class="min-h-screen bg-base-200 text-base-content">
+
+  <!-- Prototype banner -->
+  <div class="bg-warning text-warning-content text-sm px-4 py-2 text-center">
+    <strong>Prototype:</strong> fictional data, nothing is saved. "Today" is fixed to Thu, Dec 10, 2026.
+  </div>
+
+  <div class="flex">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col w-60 shrink-0 min-h-[calc(100vh-2.25rem)] bg-base-100 border-r border-base-300">
+      <div class="px-5 py-5 text-xl font-bold tracking-tight">Team<span class="text-primary">Track</span></div>
+      <ul class="menu w-full px-3 gap-1">
+        <li><a>Dashboard</a></li>
+        <li><a>Team</a></li>
+        <li><a>Coaching</a></li>
+        <li><a>Training</a></li>
+        <li><a>Goals</a></li>
+        <li><a class="menu-active">Calendar</a></li>
+      </ul>
+      <div class="mt-auto px-5 py-4 border-t border-base-300 text-sm">
+        <div class="font-medium">Dana Whitfield</div>
+        <div class="text-base-content/60">Supervisor · Support Team A</div>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6">
+      <!-- Mobile top bar -->
+      <div class="lg:hidden mb-4 text-lg font-bold">Team<span class="text-primary">Track</span></div>
+
+      <!-- Page header -->
+      <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-5">
+        <div>
+          <h1 class="text-2xl font-bold">Uptraining calendar</h1>
+          <p class="text-base-content/60 text-sm">Individual and group sessions for your team.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div role="tablist" class="tabs tabs-box tabs-sm">
+            <button role="tab" class="tab" data-view="month" id="tab-month">Month</button>
+            <button role="tab" class="tab" data-view="week" id="tab-week">Upcoming week</button>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-new">+ New session</button>
+        </div>
+      </div>
+
+      <!-- Month toolbar -->
+      <div id="month-toolbar" class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2">
+          <div class="join">
+            <button class="btn btn-sm join-item" id="btn-prev" aria-label="Previous month">‹</button>
+            <button class="btn btn-sm join-item" id="btn-today">Today</button>
+            <button class="btn btn-sm join-item" id="btn-next" aria-label="Next month">›</button>
+          </div>
+          <h2 class="text-lg font-semibold ml-1" id="month-title"></h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-base-content/70">
+          <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-primary/20 border-l-4 border-primary"></span>Individual</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-secondary/20 border-l-4 border-secondary"></span>Group</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-base-300 border-l-4 border-base-content/30"></span><span class="line-through">Cancelled</span></span>
+        </div>
+      </div>
+
+      <!-- Month view -->
+      <section id="view-month" class="card bg-base-100 shadow-sm overflow-hidden">
+        <div class="grid grid-cols-7 text-xs font-semibold uppercase tracking-wide text-base-content/60 border-b border-base-300">
+          <div class="px-2 py-2">Sun</div><div class="px-2 py-2">Mon</div><div class="px-2 py-2">Tue</div>
+          <div class="px-2 py-2">Wed</div><div class="px-2 py-2">Thu</div><div class="px-2 py-2">Fri</div><div class="px-2 py-2">Sat</div>
+        </div>
+        <div id="month-grid" class="grid grid-cols-7"></div>
+      </section>
+      <p id="month-hint" class="text-xs text-base-content/60 mt-2">Click a future date to schedule a session on that day. Click a session for details.</p>
+
+      <!-- Upcoming week view -->
+      <section id="view-week" class="hidden">
+        <div class="mb-3 text-sm text-base-content/70" id="week-range"></div>
+        <div id="week-list" class="flex flex-col gap-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Session detail modal -->
+  <dialog id="detail-modal" class="modal">
+    <div class="modal-box">
+      <div id="detail-body"></div>
+      <div class="modal-action">
+        <form method="dialog"><button class="btn btn-sm">Close</button></form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+
+  <!-- Day overflow modal -->
+  <dialog id="day-modal" class="modal">
+    <div class="modal-box">
+      <h3 class="font-bold text-lg mb-3" id="day-title"></h3>
+      <div id="day-body" class="flex flex-col gap-2"></div>
+      <div class="modal-action">
+        <button class="btn btn-sm btn-primary" id="day-new">+ Schedule on this day</button>
+        <form method="dialog"><button class="btn btn-sm">Close</button></form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+
+  <!-- New session modal -->
+  <dialog id="new-modal" class="modal">
+    <div class="modal-box max-w-2xl">
+      <h3 class="font-bold text-lg">Schedule uptraining session</h3>
+      <p class="text-sm text-base-content/60 mb-4">Prototype form. In the app, the same server-side validation runs on submit.</p>
+      <div id="new-errors" class="hidden alert alert-error alert-soft mb-4 text-sm"></div>
+      <form id="new-form" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+        <fieldset class="fieldset sm:col-span-2">
+          <legend class="fieldset-legend">Title</legend>
+          <input class="input w-full" name="title" required placeholder="e.g. Call quality uptraining">
+        </fieldset>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Date</legend>
+          <input class="input w-full" type="date" name="date" required>
+        </fieldset>
+        <div class="grid grid-cols-2 gap-3">
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">Start</legend>
+            <input class="input w-full" type="time" name="start" value="10:00" step="900" required>
+          </fieldset>
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">End</legend>
+            <input class="input w-full" type="time" name="end" value="11:00" step="900" required>
+          </fieldset>
+        </div>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Linked course <span class="font-normal text-base-content/50">(optional)</span></legend>
+          <select class="select w-full" name="course">
+            <option value="">None</option>
+          </select>
+        </fieldset>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Location or meeting link</legend>
+          <input class="input w-full" name="location" placeholder="Training Room B">
+        </fieldset>
+        <fieldset class="fieldset sm:col-span-2">
+          <legend class="fieldset-legend">Attendees <span class="font-normal text-base-content/50" id="type-hint">(select one for an individual session, several for a group session)</span></legend>
+          <div id="attendee-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1"></div>
+        </fieldset>
+        <div class="modal-action sm:col-span-2">
+          <button type="button" class="btn btn-sm" id="new-cancel">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Schedule session</button>
+        </div>
+      </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+
+  <div class="toast toast-end" id="toast-area"></div>
+
+<script>
+// ---------- Fictional data ----------
+const TODAY = new Date(2026, 11, 10); // Thu Dec 10 2026 (fixed for the prototype)
+
+const EMPLOYEES = [
+  "Ana Reyes", "Marcus Lee", "Priya Shah", "Tom Becker",
+  "Jordan Ellis", "Wei Chen", "Sofia Duarte", "Malik Johnson",
+];
+const COURSES = [
+  "Safety Refresher", "De-escalation Techniques", "New CRM Walkthrough",
+  "Quality Scorecard Basics", "Escalation Process", "Year-end Compliance",
+];
+const ALL = EMPLOYEES;
+
+let nextId = 1;
+function s(date, start, end, title, attendees, opts = {}) {
+  return { id: nextId++, date, start, end, title, attendees,
+           course: opts.course || "", location: opts.location || "Training Room B",
+           cancelled: !!opts.cancelled };
+}
+const SESSIONS = [
+  s("2026-11-24", "10:00", "11:00", "Holiday coverage prep", ALL.slice(0, 6)),
+  s("2026-11-30", "09:00", "09:30", "1:1 Check-in", ["Ana Reyes"], { location: "Office 214" }),
+  s("2026-12-01", "09:00", "10:00", "Safety Refresher", ALL.slice(0, 5), { course: "Safety Refresher" }),
+  s("2026-12-02", "14:00", "14:30", "Call handling review", ["Ana Reyes"], { location: "Office 214" }),
+  s("2026-12-03", "10:00", "11:00", "New CRM walkthrough", ALL.slice(2, 6), { course: "New CRM Walkthrough", cancelled: true }),
+  s("2026-12-07", "09:00", "09:30", "1:1 Check-in", ["Marcus Lee"], { location: "Office 214" }),
+  s("2026-12-07", "13:00", "14:30", "De-escalation techniques", ALL.slice(0, 6), { course: "De-escalation Techniques" }),
+  s("2026-12-08", "11:00", "11:45", "Ticket quality uptraining", ["Priya Shah"], { course: "Quality Scorecard Basics", location: "Teams meeting" }),
+  s("2026-12-09", "15:00", "16:00", "Scorecard calibration", ["Priya Shah", "Tom Becker", "Wei Chen"], { course: "Quality Scorecard Basics" }),
+  s("2026-12-10", "09:00", "09:30", "1:1 Check-in", ["Tom Becker"], { location: "Office 214" }),
+  s("2026-12-10", "10:00", "11:00", "Product update briefing", ALL),
+  s("2026-12-10", "15:30", "16:00", "Follow-up: response times", ["Jordan Ellis"], { location: "Office 214", cancelled: true }),
+  s("2026-12-11", "13:00", "14:00", "Escalation process uptraining", ["Wei Chen"], { course: "Escalation Process", location: "Teams meeting" }),
+  // Busy day: tests overflow and readability
+  s("2026-12-14", "08:30", "09:00", "Coaching follow-up", ["Ana Reyes"], { location: "Office 214" }),
+  s("2026-12-14", "10:00", "11:30", "Safety Refresher (makeup)", ["Jordan Ellis", "Wei Chen", "Sofia Duarte", "Malik Johnson"], { course: "Safety Refresher" }),
+  s("2026-12-14", "13:00", "13:30", "1:1 Goal review", ["Sofia Duarte"], { location: "Office 214" }),
+  s("2026-12-14", "14:00", "15:00", "Knowledge base workshop", ALL.slice(0, 5), { cancelled: true }),
+  s("2026-12-14", "16:00", "16:30", "1:1 Check-in", ["Malik Johnson"], { location: "Office 214" }),
+  s("2026-12-15", "09:00", "10:00", "Ticket quality follow-up", ["Priya Shah"], { course: "Quality Scorecard Basics", location: "Teams meeting" }),
+  s("2026-12-15", "11:00", "12:00", "New CRM walkthrough (rescheduled)", ALL.slice(2, 6), { course: "New CRM Walkthrough" }),
+  s("2026-12-16", "14:00", "15:00", "De-escalation practice", ["Marcus Lee", "Jordan Ellis", "Malik Johnson"], { course: "De-escalation Techniques" }),
+  s("2026-12-17", "10:00", "10:30", "1:1 Check-in", ["Marcus Lee"], { location: "Office 214" }),
+  s("2026-12-17", "13:00", "13:45", "Call handling uptraining", ["Jordan Ellis"], { location: "Teams meeting" }),
+  s("2026-12-17", "15:00", "16:00", "Scorecard calibration", ["Priya Shah", "Tom Becker", "Wei Chen", "Ana Reyes"], { course: "Quality Scorecard Basics" }),
+  s("2026-12-18", "09:00", "09:30", "1:1 Check-in", ["Wei Chen"], { location: "Office 214", cancelled: true }),
+  s("2026-12-21", "10:00", "11:00", "Year-end compliance review", ALL, { course: "Year-end Compliance" }),
+  s("2026-12-22", "13:00", "13:30", "1:1 Goal review", ["Tom Becker"], { location: "Office 214" }),
+  s("2026-12-28", "10:00", "10:30", "1:1 Check-in", ["Sofia Duarte"], { location: "Office 214" }),
+  s("2026-12-30", "14:00", "15:00", "Q1 goals planning", ALL),
+  s("2027-01-05", "09:00", "10:00", "Safety Refresher", ALL.slice(4, 8), { course: "Safety Refresher" }),
+  s("2027-01-06", "11:00", "11:30", "1:1 Check-in", ["Ana Reyes"], { location: "Office 214" }),
+];
+
+// ---------- Helpers ----------
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = str => { const [y, m, d] = str.split("-").map(Number); return new Date(y, m - 1, d); };
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+function fmtTime(t) {
+  let [h, m] = t.split(":").map(Number);
+  const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+  return m ? `${h}:${pad(m)} ${ap}` : `${h} ${ap}`;
+}
+const fmtLong = d => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const fmtShort = d => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const esc = str => String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isGroup = sess => sess.attendees.length > 1;
+const sessionsOn = key => SESSIONS.filter(x => x.date === key).sort((a, b) => toMin(a.start) - toMin(b.start));
+const TODAY_KEY = ymd(TODAY);
+
+const ICON_USER = `<svg class="w-3 h-3 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0H3Z"/></svg>`;
+const ICON_GROUP = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6.5 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM1 17a6 6 0 0 1 12 0H1Zm12.5 0a7.5 7.5 0 0 0-2-5.1A5 5 0 0 1 19 17h-5.5Z"/></svg>`;
+
+function chipClasses(sess) {
+  if (sess.cancelled) return "bg-base-200 border-base-content/30 text-base-content/50";
+  return isGroup(sess) ? "bg-secondary/15 border-secondary text-base-content"
+                       : "bg-primary/15 border-primary text-base-content";
+}
+
+// ---------- State ----------
+let viewMonth = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+let currentView = "month";
+
+// ---------- Month view ----------
+function renderMonth() {
+  document.getElementById("month-title").textContent =
+    viewMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const grid = document.getElementById("month-grid");
+  grid.innerHTML = "";
+  const start = new Date(viewMonth);
+  start.setDate(1 - start.getDay()); // back to Sunday
+  const last = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0);
+  const end = new Date(last); end.setDate(last.getDate() + (6 - last.getDay()));
+
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const key = ymd(d);
+    const inMonth = d.getMonth() === viewMonth.getMonth();
+    const isToday = key === TODAY_KEY;
+    const isPast = d < TODAY && !isToday;
+    const list = sessionsOn(key);
+    const MAX = 3;
+
+    const cell = document.createElement("div");
+    cell.className = "cal-cell group relative border-b border-r border-base-300 p-1.5 flex flex-col gap-1 " +
+      (inMonth ? "bg-base-100" : "bg-base-200/60") +
+      (!isPast ? " cursor-pointer hover:bg-base-200/40" : "");
+    cell.dataset.date = key;
+
+    const head = document.createElement("div");
+    head.className = "flex items-center justify-between";
+    head.innerHTML =
+      `<span class="text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full ${
+        isToday ? "bg-primary text-primary-content" : inMonth ? "" : "text-base-content/40"}">${d.getDate()}</span>` +
+      (!isPast ? `<span class="hidden sm:inline text-xs text-primary opacity-0 group-hover:opacity-100">+ New</span>` : "");
+    cell.appendChild(head);
+
+    // Desktop: chips
+    const chips = document.createElement("div");
+    chips.className = "hidden sm:flex flex-col gap-1";
+    list.slice(0, MAX).forEach(sess => chips.appendChild(chip(sess, inMonth)));
+    if (list.length > MAX) {
+      const more = document.createElement("button");
+      more.className = "text-xs text-left font-medium text-primary hover:underline px-1";
+      more.textContent = `+${list.length - MAX} more`;
+      more.addEventListener("click", e => { e.stopPropagation(); openDay(key); });
+      chips.appendChild(more);
+    }
+    cell.appendChild(chips);
+
+    // Mobile: count badge
+    if (list.length) {
+      const active = list.filter(x => !x.cancelled).length;
+      const b = document.createElement("button");
+      b.className = "sm:hidden badge badge-sm badge-primary badge-soft";
+      b.textContent = active === list.length ? `${list.length}` : `${active}/${list.length}`;
+      b.title = `${list.length} sessions`;
+      b.addEventListener("click", e => { e.stopPropagation(); openDay(key); });
+      cell.appendChild(b);
+    }
+
+    if (!isPast) cell.addEventListener("click", () => openNew(key));
+    else cell.title = "Past date: sessions can't be scheduled in the past";
+    grid.appendChild(cell);
+  }
+}
+
+function chip(sess, inMonth) {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = `w-full text-left text-xs rounded px-1.5 py-1 border-l-4 flex items-center gap-1 hover:brightness-95 ${chipClasses(sess)} ${inMonth ? "" : "opacity-70"}`;
+  el.title = `${sess.cancelled ? "CANCELLED: " : ""}${sess.title}, ${fmtTime(sess.start)}–${fmtTime(sess.end)}`;
+  el.innerHTML =
+    `${isGroup(sess) ? ICON_GROUP : ICON_USER}` +
+    `<span class="font-semibold shrink-0 ${sess.cancelled ? "line-through" : ""}">${fmtTime(sess.start)}</span>` +
+    `<span class="truncate ${sess.cancelled ? "line-through" : ""}">${esc(sess.title)}</span>`;
+  el.addEventListener("click", e => { e.stopPropagation(); openDetail(sess.id); });
+  return el;
+}
+
+// ---------- Upcoming week view ----------
+function renderWeek() {
+  const end = new Date(TODAY); end.setDate(end.getDate() + 6);
+  document.getElementById("week-range").textContent = `${fmtShort(TODAY)} – ${fmtShort(end)} · next 7 days`;
+  const wrap = document.getElementById("week-list");
+  wrap.innerHTML = "";
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(TODAY); d.setDate(d.getDate() + i);
+    const key = ymd(d);
+    const list = sessionsOn(key);
+    const card = document.createElement("div");
+    card.className = "card bg-base-100 shadow-sm";
+    card.innerHTML = `
+      <div class="card-body p-4 gap-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold">${fmtLong(d)} ${i === 0 ? '<span class="badge badge-primary badge-sm ml-1">Today</span>' : ""}</h3>
+          <button class="btn btn-ghost btn-xs text-primary" data-new="${key}">+ Schedule</button>
+        </div>
+        ${list.length ? "" : '<p class="text-sm text-base-content/50">No sessions scheduled.</p>'}
+        <ul class="flex flex-col divide-y divide-base-200"></ul>
+      </div>`;
+    const ul = card.querySelector("ul");
+    list.forEach(sess => ul.appendChild(row(sess)));
+    card.querySelector("[data-new]").addEventListener("click", () => openNew(key));
+    wrap.appendChild(card);
+  }
+}
+
+function row(sess) {
+  const li = document.createElement("li");
+  li.className = "py-2 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 cursor-pointer hover:bg-base-200/50 rounded px-2 -mx-2";
+  const dim = sess.cancelled ? "line-through text-base-content/50" : "";
+  li.innerHTML = `
+    <div class="sm:w-40 shrink-0 text-sm font-medium ${dim}">${fmtTime(sess.start)} – ${fmtTime(sess.end)}</div>
+    <div class="flex-1 min-w-0">
+      <div class="font-medium truncate ${dim}">${esc(sess.title)}</div>
+      <div class="text-xs text-base-content/60 truncate">${esc(sess.attendees.join(", "))} · ${esc(sess.location)}</div>
+    </div>
+    <div class="flex gap-1 shrink-0">${typeBadge(sess)}${sess.cancelled ? '<span class="badge badge-sm badge-error badge-soft">Cancelled</span>' : ""}</div>`;
+  li.addEventListener("click", () => openDetail(sess.id));
+  return li;
+}
+
+function typeBadge(sess) {
+  return isGroup(sess)
+    ? `<span class="badge badge-sm badge-secondary badge-soft gap-1">${ICON_GROUP}Group · ${sess.attendees.length}</span>`
+    : `<span class="badge badge-sm badge-primary badge-soft gap-1">${ICON_USER}Individual</span>`;
+}
+
+// ---------- Modals ----------
+function openDetail(id) {
+  const sess = SESSIONS.find(x => x.id === id);
+  const d = parseYmd(sess.date);
+  const ended = d < TODAY; // simplification for prototype
+  document.getElementById("detail-body").innerHTML = `
+    ${sess.cancelled ? '<div class="alert alert-error alert-soft text-sm mb-3">This session was cancelled. It stays on the calendar for history; attendance can\'t be recorded.</div>' : ""}
+    <h3 class="font-bold text-lg ${sess.cancelled ? "line-through text-base-content/60" : ""}">${esc(sess.title)}</h3>
+    <div class="flex gap-1 my-2">${typeBadge(sess)}${sess.course ? `<span class="badge badge-sm badge-outline">Course: ${esc(sess.course)}</span>` : ""}</div>
+    <dl class="grid grid-cols-[7rem_1fr] gap-y-1 text-sm">
+      <dt class="text-base-content/60">When</dt><dd>${fmtLong(d)}<br>${fmtTime(sess.start)} – ${fmtTime(sess.end)} (Central)</dd>
+      <dt class="text-base-content/60">Where</dt><dd>${esc(sess.location)}</dd>
+      <dt class="text-base-content/60">Attendees</dt>
+      <dd><ul>${sess.attendees.map(a => `<li class="flex justify-between gap-2"><span>${esc(a)}</span><span class="text-base-content/50">${sess.cancelled ? "—" : ended ? "Attended" : "Pending"}</span></li>`).join("")}</ul></dd>
+    </dl>
+    ${!sess.cancelled ? `<div class="flex flex-wrap gap-2 mt-4">
+        <button class="btn btn-sm btn-outline" ${ended ? "" : "disabled title='Attendance opens after the session ends'"}>Record attendance</button>
+        <button class="btn btn-sm btn-outline">Edit</button>
+        <button class="btn btn-sm btn-outline btn-error" data-cancel="${sess.id}">Cancel session</button>
+      </div>` : ""}`;
+  const cancelBtn = document.querySelector("[data-cancel]");
+  if (cancelBtn) cancelBtn.addEventListener("click", () => {
+    sess.cancelled = true;
+    document.getElementById("detail-modal").close();
+    rerender();
+    toast("Session cancelled (prototype only, not saved).", "alert-info");
+  });
+  document.getElementById("day-modal").close();
+  document.getElementById("detail-modal").showModal();
+}
+
+function openDay(key) {
+  const d = parseYmd(key);
+  document.getElementById("day-title").textContent = fmtLong(d);
+  const body = document.getElementById("day-body");
+  body.innerHTML = "";
+  const ul = document.createElement("ul");
+  ul.className = "flex flex-col divide-y divide-base-200";
+  sessionsOn(key).forEach(sess => ul.appendChild(row(sess)));
+  body.appendChild(ul);
+  const isPast = d < TODAY && key !== TODAY_KEY;
+  const btn = document.getElementById("day-new");
+  btn.classList.toggle("hidden", isPast);
+  btn.onclick = () => { document.getElementById("day-modal").close(); openNew(key); };
+  document.getElementById("day-modal").showModal();
+}
+
+function openNew(key) {
+  const form = document.getElementById("new-form");
+  form.reset();
+  form.elements.date.value = key || TODAY_KEY;
+  form.elements.date.min = TODAY_KEY;
+  document.getElementById("new-errors").classList.add("hidden");
+  document.getElementById("new-modal").showModal();
+  form.elements.title.focus();
+}
+
+function validateNew(data) {
+  const errors = [];
+  if (!data.title.trim()) errors.push("Title is required.");
+  if (data.date < TODAY_KEY) errors.push("Sessions can't be scheduled in the past.");
+  if (toMin(data.end) <= toMin(data.start)) errors.push("End time must be after start time.");
+  if (!data.attendees.length) errors.push("Select at least one attendee.");
+  // Overlap rule: an employee can't be in two active sessions at the same time
+  SESSIONS.filter(x => !x.cancelled && x.date === data.date &&
+                       toMin(x.start) < toMin(data.end) && toMin(x.end) > toMin(data.start))
+    .forEach(x => x.attendees.filter(a => data.attendees.includes(a)).forEach(a =>
+      errors.push(`${a} is already scheduled for "${x.title}" (${fmtTime(x.start)}–${fmtTime(x.end)}).`)));
+  return errors;
+}
+
+function rerender() { if (currentView === "month") renderMonth(); else renderWeek(); }
+
+function toast(msg, cls = "alert-success") {
+  const t = document.createElement("div");
+  t.className = `alert ${cls} text-sm`;
+  t.textContent = msg;
+  document.getElementById("toast-area").appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ---------- Wiring ----------
+function setView(v) {
+  currentView = v;
+  document.getElementById("tab-month").classList.toggle("tab-active", v === "month");
+  document.getElementById("tab-week").classList.toggle("tab-active", v === "week");
+  ["view-month", "month-toolbar", "month-hint"].forEach(id => document.getElementById(id).classList.toggle("hidden", v !== "month"));
+  document.getElementById("view-week").classList.toggle("hidden", v !== "week");
+  rerender();
+}
+
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+document.getElementById("btn-prev").addEventListener("click", () => { viewMonth.setMonth(viewMonth.getMonth() - 1); renderMonth(); });
+document.getElementById("btn-next").addEventListener("click", () => { viewMonth.setMonth(viewMonth.getMonth() + 1); renderMonth(); });
+document.getElementById("btn-today").addEventListener("click", () => { viewMonth = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); renderMonth(); });
+document.getElementById("btn-new").addEventListener("click", () => openNew(TODAY_KEY));
+document.getElementById("new-cancel").addEventListener("click", () => document.getElementById("new-modal").close());
+
+// Populate form options
+const courseSel = document.querySelector("#new-form [name=course]");
+COURSES.forEach(c => courseSel.insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
+const attList = document.getElementById("attendee-list");
+EMPLOYEES.forEach(e => attList.insertAdjacentHTML("beforeend",
+  `<label class="label cursor-pointer justify-start gap-2 text-sm text-base-content"><input type="checkbox" class="checkbox checkbox-sm" name="attendees" value="${esc(e)}">${esc(e)}</label>`));
+attList.addEventListener("change", () => {
+  const n = attList.querySelectorAll("input:checked").length;
+  document.getElementById("type-hint").textContent =
+    n === 0 ? "(select one for an individual session, several for a group session)"
+    : n === 1 ? "(Individual session)" : `(Group session · ${n} attendees)`;
+});
+
+document.getElementById("new-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target;
+  const data = {
+    title: f.elements.title.value, date: f.elements.date.value, start: f.elements.start.value, end: f.elements.end.value,
+    course: f.elements.course.value, location: f.elements.location.value || "Training Room B",
+    attendees: [...f.querySelectorAll("[name=attendees]:checked")].map(x => x.value),
+  };
+  const errors = validateNew(data);
+  const box = document.getElementById("new-errors");
+  if (errors.length) {
+    box.innerHTML = `<div><strong>Please fix the following:</strong><ul class="list-disc ml-5 mt-1">${errors.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+    box.classList.remove("hidden");
+    return;
+  }
+  SESSIONS.push(s(data.date, data.start, data.end, data.title.trim(), data.attendees, data));
+  document.getElementById("new-modal").close();
+  const d = parseYmd(data.date);
+  viewMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  rerender();
+  toast("Session scheduled (prototype only, not saved).");
+});
+
+setView("month");
+</script>
+</body>
+</html>

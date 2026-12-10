@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en" data-theme="corporate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TeamTrack Calendar Variants</title>
+  <!-- THROWAWAY PROTOTYPE. CDN builds only; the real app uses django-tailwind-cli. -->
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5.8.1/daisyui.css" rel="stylesheet" type="text/css">
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5.8.1/themes.css" rel="stylesheet" type="text/css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+  <style>
+    .a-cell { min-height: 7.5rem; }
+    .b-cell { min-height: 5.5rem; }
+    @media (max-width: 639px) { .a-cell, .b-cell { min-height: 4rem; } }
+  </style>
+</head>
+<body class="min-h-screen bg-base-200 text-base-content pb-28">
+
+  <div class="bg-warning text-warning-content text-sm px-4 py-2 text-center">
+    <strong>Prototype: calendar layout variants.</strong> Fictional data, nothing is saved. "Now" is fixed to Thu, Dec 10, 2026, 12:00 PM.
+  </div>
+
+  <div class="flex">
+    <!-- Shared shell (held constant across variants) -->
+    <aside class="hidden lg:flex lg:flex-col w-60 shrink-0 min-h-[calc(100vh-2.25rem)] bg-base-100 border-r border-base-300">
+      <div class="px-5 py-5 text-xl font-bold tracking-tight">Team<span class="text-primary">Track</span></div>
+      <ul class="menu w-full px-3 gap-1">
+        <li><a>Dashboard</a></li><li><a>Team</a></li><li><a>Coaching</a></li>
+        <li><a>Training</a></li><li><a>Goals</a></li><li><a class="menu-active">Calendar</a></li>
+      </ul>
+      <div class="mt-auto px-5 py-4 border-t border-base-300 text-sm">
+        <div class="font-medium">Dana Whitfield</div>
+        <div class="text-base-content/60">Supervisor · Support Team A</div>
+      </div>
+    </aside>
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6">
+      <div class="lg:hidden mb-4 text-lg font-bold">Team<span class="text-primary">Track</span></div>
+      <div id="variant-root"></div>
+    </main>
+  </div>
+
+  <!-- Shared modals -->
+  <dialog id="detail-modal" class="modal">
+    <div class="modal-box"><div id="detail-body"></div>
+      <div class="modal-action"><form method="dialog"><button class="btn btn-sm">Close</button></form></div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+
+  <dialog id="day-modal" class="modal">
+    <div class="modal-box">
+      <h3 class="font-bold text-lg mb-3" id="day-title"></h3>
+      <div id="day-body"></div>
+      <div class="modal-action">
+        <button class="btn btn-sm btn-primary" id="day-new">+ Schedule on this day</button>
+        <form method="dialog"><button class="btn btn-sm">Close</button></form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+
+  <dialog id="new-modal" class="modal">
+    <div class="modal-box max-w-2xl">
+      <h3 class="font-bold text-lg">Schedule uptraining session</h3>
+      <p class="text-sm text-base-content/60 mb-4">The same form in every variant. In the app, the server runs these checks.</p>
+      <div id="new-errors" class="hidden alert alert-error alert-soft mb-4 text-sm"></div>
+      <form id="new-form" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+        <fieldset class="fieldset sm:col-span-2"><legend class="fieldset-legend">Title</legend>
+          <input class="input w-full" name="title" placeholder="e.g. Call quality uptraining"></fieldset>
+        <fieldset class="fieldset"><legend class="fieldset-legend">Date</legend>
+          <input class="input w-full" type="date" name="date"></fieldset>
+        <div class="grid grid-cols-2 gap-3">
+          <fieldset class="fieldset"><legend class="fieldset-legend">Start</legend>
+            <input class="input w-full" type="time" name="start" value="13:00" step="900"></fieldset>
+          <fieldset class="fieldset"><legend class="fieldset-legend">End</legend>
+            <input class="input w-full" type="time" name="end" value="14:00" step="900"></fieldset>
+        </div>
+        <fieldset class="fieldset"><legend class="fieldset-legend">Linked course <span class="font-normal text-base-content/50">(optional)</span></legend>
+          <select class="select w-full" name="course"><option value="">None</option></select></fieldset>
+        <fieldset class="fieldset"><legend class="fieldset-legend">Location or meeting link</legend>
+          <input class="input w-full" name="location" placeholder="Training Room B"></fieldset>
+        <fieldset class="fieldset sm:col-span-2">
+          <legend class="fieldset-legend">Attendees <span class="font-normal text-base-content/50" id="type-hint">(one for an individual session, several for a group session)</span></legend>
+          <div id="attendee-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1"></div>
+        </fieldset>
+        <div class="modal-action sm:col-span-2">
+          <button type="button" class="btn btn-sm" id="new-cancel">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Schedule session</button>
+        </div>
+      </form>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+  </dialog>
+
+  <div class="toast toast-end toast-top z-50" id="toast-area"></div>
+
+  <!-- Variant switcher: deliberately styled apart from the design under review -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(42rem,calc(100vw-2rem))]">
+    <div class="rounded-2xl bg-neutral text-neutral-content shadow-xl px-3 py-2 font-mono text-xs">
+      <div class="flex items-center gap-2">
+        <button class="btn btn-xs btn-ghost text-neutral-content" id="sw-prev" aria-label="Previous variant">←</button>
+        <div class="flex-1 text-center">
+          <span class="font-bold text-sm" id="sw-key"></span>
+          <span id="sw-name"></span>
+          <span class="opacity-60" id="sw-count"></span>
+        </div>
+        <button class="btn btn-xs btn-ghost text-neutral-content" id="sw-next" aria-label="Next variant">→</button>
+      </div>
+      <div class="opacity-70 text-center mt-1 truncate" id="sw-state"></div>
+    </div>
+  </div>
+
+<script>
+// ================= Shared fictional data (identical for all variants) =================
+const NOW = new Date(2026, 11, 10, 12, 0);
+const TODAY = new Date(2026, 11, 10);
+const EMPLOYEES = ["Ana Reyes", "Marcus Lee", "Priya Shah", "Tom Becker", "Jordan Ellis", "Wei Chen", "Sofia Duarte", "Malik Johnson"];
+const COURSES = ["Safety Refresher", "De-escalation Techniques", "New CRM Walkthrough", "Quality Scorecard Basics", "Escalation Process", "Year-end Compliance"];
+const ALL = EMPLOYEES;
+const BUSY_THRESHOLD = 3; // active sessions on one day
+
+let nextId = 1;
+function s(date, start, end, title, attendees, o = {}) {
+  return { id: nextId++, date, start, end, title, attendees, course: o.course || "",
+           location: o.location || "Training Room B", cancelled: !!o.cancelled };
+}
+const SESSIONS = [
+  s("2026-11-24", "10:00", "11:00", "Holiday coverage prep", ALL.slice(0, 6)),
+  s("2026-11-30", "09:00", "09:30", "1:1 Check-in", ["Ana Reyes"], { location: "Office 214" }),
+  s("2026-12-01", "09:00", "10:00", "Safety Refresher", ALL.slice(0, 5), { course: "Safety Refresher" }),
+  s("2026-12-02", "14:00", "14:30", "Call handling review", ["Ana Reyes"], { location: "Office 214" }),
+  s("2026-12-03", "10:00", "11:00", "New CRM walkthrough", ALL.slice(2, 6), { course: "New CRM Walkthrough", cancelled: true }),
+  s("2026-12-07", "09:00", "09:30", "1:1 Check-in", ["Marcus Lee"], { location: "Office 214" }),
+  s("2026-12-07", "13:00", "14:30", "De-escalation techniques", ALL.slice(0, 6), { course: "De-escalation Techniques" }),
+  s("2026-12-08", "11:00", "11:45", "Ticket quality uptraining", ["Priya Shah"], { course: "Quality Scorecard Basics", location: "Teams meeting" }),
+  s("2026-12-09", "15:00", "16:00", "Scorecard calibration", ["Priya Shah", "Tom Becker", "Wei Chen"], { course: "Quality Scorecard Basics" }),
+  s("2026-12-10", "09:00", "09:30", "1:1 Check-in", ["Tom Becker"], { location: "Office 214" }),
+  s("2026-12-10", "10:00", "11:00", "Product update briefing", ALL),
+  s("2026-12-10", "15:30", "16:00", "Follow-up: response times", ["Jordan Ellis"], { location: "Office 214", cancelled: true }),
+  s("2026-12-11", "13:00", "14:00", "Escalation process uptraining", ["Wei Chen"], { course: "Escalation Process", location: "Teams meeting" }),
+  s("2026-12-14", "08:30", "09:00", "Coaching follow-up", ["Ana Reyes"], { location: "Office 214" }),
+  s("2026-12-14", "10:00", "11:30", "Safety Refresher (makeup)", ["Jordan Ellis", "Wei Chen", "Sofia Duarte", "Malik Johnson"], { course: "Safety Refresher" }),
+  s("2026-12-14", "13:00", "13:30", "1:1 Goal review", ["Sofia Duarte"], { location: "Office 214" }),
+  s("2026-12-14", "14:00", "15:00", "Knowledge base workshop", ALL.slice(0, 5), { cancelled: true }),
+  s("2026-12-14", "16:00", "16:30", "1:1 Check-in", ["Malik Johnson"], { location: "Office 214" }),
+  s("2026-12-15", "09:00", "10:00", "Ticket quality follow-up", ["Priya Shah"], { course: "Quality Scorecard Basics", location: "Teams meeting" }),
+  s("2026-12-15", "11:00", "12:00", "New CRM walkthrough (rescheduled)", ALL.slice(2, 6), { course: "New CRM Walkthrough" }),
+  s("2026-12-16", "14:00", "15:00", "De-escalation practice", ["Marcus Lee", "Jordan Ellis", "Malik Johnson"], { course: "De-escalation Techniques" }),
+  s("2026-12-17", "10:00", "10:30", "1:1 Check-in", ["Marcus Lee"], { location: "Office 214" }),
+  s("2026-12-17", "13:00", "13:45", "Call handling uptraining", ["Jordan Ellis"], { location: "Teams meeting" }),
+  s("2026-12-17", "15:00", "16:00", "Scorecard calibration", ["Priya Shah", "Tom Becker", "Wei Chen", "Ana Reyes"], { course: "Quality Scorecard Basics" }),
+  s("2026-12-18", "09:00", "09:30", "1:1 Check-in", ["Wei Chen"], { location: "Office 214", cancelled: true }),
+  s("2026-12-21", "10:00", "11:00", "Year-end compliance review", ALL, { course: "Year-end Compliance" }),
+  s("2026-12-22", "13:00", "13:30", "1:1 Goal review", ["Tom Becker"], { location: "Office 214" }),
+  s("2026-12-28", "10:00", "10:30", "1:1 Check-in", ["Sofia Duarte"], { location: "Office 214" }),
+  s("2026-12-30", "14:00", "15:00", "Q1 goals planning", ALL),
+  s("2027-01-05", "09:00", "10:00", "Safety Refresher", ALL.slice(4, 8), { course: "Safety Refresher" }),
+  s("2027-01-06", "11:00", "11:30", "1:1 Check-in", ["Ana Reyes"], { location: "Office 214" }),
+];
+
+// ================= Shared helpers and rules =================
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = x => { const [y, m, d] = x.split("-").map(Number); return new Date(y, m - 1, d); };
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fmtTime = t => { let [h, m] = t.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return m ? `${h}:${pad(m)} ${ap}` : `${h} ${ap}`; };
+const fmtLong = d => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const fmtShort = d => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const fmtMonth = d => d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+const esc = x => String(x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const TODAY_KEY = ymd(TODAY);
+const isGroup = x => x.attendees.length > 1;
+const isPastDay = key => key < TODAY_KEY;
+const endedAt = x => { const d = parseYmd(x.date); d.setMinutes(toMin(x.end)); return d; };
+const hasEnded = x => endedAt(x) <= NOW;
+const sessionsOn = key => SESSIONS.filter(x => x.date === key).sort((a, b) => toMin(a.start) - toMin(b.start));
+const activeCount = key => sessionsOn(key).filter(x => !x.cancelled).length;
+const isBusy = key => activeCount(key) >= BUSY_THRESHOLD;
+const byId = id => SESSIONS.find(x => x.id === id);
+function monthDays(month) {
+  const start = addDays(month, -month.getDay());
+  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+  const end = addDays(last, 6 - last.getDay());
+  const days = []; for (let d = new Date(start); d <= end; d = addDays(d, 1)) days.push(d);
+  return days;
+}
+
+const ICON_USER = `<svg class="w-3 h-3 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0H3Z"/></svg>`;
+const ICON_GROUP = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6.5 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM1 17a6 6 0 0 1 12 0H1Zm12.5 0a7.5 7.5 0 0 0-2-5.1A5 5 0 0 1 19 17h-5.5Z"/></svg>`;
+const typeBadge = x => isGroup(x)
+  ? `<span class="badge badge-sm badge-secondary badge-soft gap-1">${ICON_GROUP}Group · ${x.attendees.length}</span>`
+  : `<span class="badge badge-sm badge-primary badge-soft gap-1">${ICON_USER}Individual</span>`;
+const cancelBadge = x => x.cancelled ? `<span class="badge badge-sm badge-error badge-soft">Cancelled</span>` : "";
+const busyBadge = key => isBusy(key) ? `<span class="badge badge-xs badge-warning">Busy · ${activeCount(key)}</span>` : "";
+const strike = x => x.cancelled ? "line-through text-base-content/50" : "";
+const chipColor = x => x.cancelled ? "bg-base-200 border-base-content/30 text-base-content/50"
+  : isGroup(x) ? "bg-secondary/15 border-secondary" : "bg-primary/15 border-primary";
+const dotColor = x => x.cancelled ? "bg-base-content/25" : isGroup(x) ? "bg-secondary" : "bg-primary";
+const legend = `
+  <div class="flex flex-wrap items-center gap-3 text-xs text-base-content/70">
+    <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-primary/20 border-l-4 border-primary"></span>Individual</span>
+    <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-secondary/20 border-l-4 border-secondary"></span>Group</span>
+    <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-base-300 border-l-4 border-base-content/30"></span><span class="line-through">Cancelled</span></span>
+  </div>`;
+const monthNav = (size = "btn-sm") => `
+  <div class="join">
+    <button class="btn ${size} join-item" data-action="prev-month" aria-label="Previous month">‹</button>
+    <button class="btn ${size} join-item" data-action="today">Today</button>
+    <button class="btn ${size} join-item" data-action="next-month" aria-label="Next month">›</button>
+  </div>`;
+
+// Session detail block, shared by every variant (modal, side panel or inline)
+function detailHTML(x, { compact = false } = {}) {
+  const d = parseYmd(x.date), ended = hasEnded(x);
+  const status = a => x.cancelled ? "—" : ended ? "Pending (record now)" : "Pending";
+  return `
+    ${x.cancelled ? `<div class="alert alert-error alert-soft text-sm mb-3 py-2">Cancelled. Kept for history; attendance can't be recorded.</div>` : ""}
+    ${compact ? "" : `<h3 class="font-bold text-lg ${strike(x)}">${esc(x.title)}</h3>`}
+    <div class="flex flex-wrap gap-1 my-2">${typeBadge(x)}${cancelBadge(x)}${x.course ? `<span class="badge badge-sm badge-outline">Course: ${esc(x.course)}</span>` : ""}</div>
+    <dl class="grid grid-cols-[6.5rem_1fr] gap-y-1 text-sm">
+      <dt class="text-base-content/60">When</dt><dd>${fmtShort(d)}, ${fmtTime(x.start)} – ${fmtTime(x.end)} (Central)</dd>
+      <dt class="text-base-content/60">Where</dt><dd>${esc(x.location)}</dd>
+      <dt class="text-base-content/60">Attendees</dt>
+      <dd><ul>${x.attendees.map(a => `<li class="flex justify-between gap-2"><span>${esc(a)}</span><span class="text-base-content/50 text-xs">${status(a)}</span></li>`).join("")}</ul></dd>
+    </dl>
+    ${x.cancelled ? "" : `<div class="flex flex-wrap gap-2 mt-3">
+      <button class="btn btn-xs btn-outline" data-action="attendance" data-id="${x.id}" ${ended ? "" : "disabled title='Attendance opens after the session ends'"}>Record attendance</button>
+      <button class="btn btn-xs btn-outline" data-action="stub" data-msg="Edit form would open (prototype).">Edit</button>
+      <button class="btn btn-xs btn-outline btn-error" data-action="cancel-session" data-id="${x.id}">Cancel session</button>
+    </div>
+    ${ended ? "" : `<p class="text-xs text-base-content/50 mt-1">Attendance opens after the session ends.</p>`}`}`;
+}
+
+function validateNew(data) {
+  const errors = [];
+  if (!data.title.trim()) errors.push("Title is required.");
+  if (!data.date) errors.push("Date is required.");
+  else if (data.date < TODAY_KEY || (data.date === TODAY_KEY && toMin(data.start) < NOW.getHours() * 60 + NOW.getMinutes()))
+    errors.push("Sessions can't be scheduled in the past.");
+  if (toMin(data.end) <= toMin(data.start)) errors.push("End time must be after start time.");
+  if (!data.attendees.length) errors.push("Select at least one attendee.");
+  SESSIONS.filter(x => !x.cancelled && x.date === data.date && toMin(x.start) < toMin(data.end) && toMin(x.end) > toMin(data.start))
+    .forEach(x => x.attendees.filter(a => data.attendees.includes(a)).forEach(a =>
+      errors.push(`${a} is already scheduled for "${x.title}" (${fmtTime(x.start)}–${fmtTime(x.end)}).`)));
+  return errors;
+}
+
+// ================= Shared UI state =================
+const state = {
+  variant: 0,
+  viewMonth: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
+  selectedDate: TODAY_KEY,     // B and C
+  selectedSession: null,       // B (side panel) and C (expanded row)
+  aTab: "month",               // A
+  cType: "all",                // C filter
+  cShowCancelled: true,        // C filter
+};
+
+// ================= Variant A: month grid + upcoming-week tab (original design) =================
+function renderA() {
+  const header = `
+    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-5">
+      <div><h1 class="text-2xl font-bold">Uptraining calendar</h1>
+        <p class="text-base-content/60 text-sm">Individual and group sessions for your team.</p></div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div role="tablist" class="tabs tabs-box tabs-sm">
+          <button role="tab" class="tab ${state.aTab === "month" ? "tab-active" : ""}" data-action="a-tab" data-tab="month">Month</button>
+          <button role="tab" class="tab ${state.aTab === "week" ? "tab-active" : ""}" data-action="a-tab" data-tab="week">Upcoming week</button>
+        </div>
+        <button class="btn btn-primary btn-sm" data-action="open-new" data-date="${TODAY_KEY}">+ New session</button>
+      </div>
+    </div>`;
+  if (state.aTab === "week") return header + renderAWeek();
+
+  const cells = monthDays(state.viewMonth).map(d => {
+    const key = ymd(d), inMonth = d.getMonth() === state.viewMonth.getMonth(), today = key === TODAY_KEY, past = isPastDay(key);
+    const list = sessionsOn(key), MAX = 3;
+    const chips = list.slice(0, MAX).map(x => `
+      <button type="button" data-action="open-detail" data-id="${x.id}" title="${x.cancelled ? "CANCELLED: " : ""}${esc(x.title)}"
+        class="w-full text-left text-xs rounded px-1.5 py-1 border-l-4 flex items-center gap-1 hover:brightness-95 ${chipColor(x)} ${inMonth ? "" : "opacity-70"}">
+        ${isGroup(x) ? ICON_GROUP : ICON_USER}<span class="font-semibold shrink-0 ${x.cancelled ? "line-through" : ""}">${fmtTime(x.start)}</span>
+        <span class="truncate ${x.cancelled ? "line-through" : ""}">${esc(x.title)}</span></button>`).join("");
+    const more = list.length > MAX ? `<button class="text-xs text-left font-medium text-primary hover:underline px-1" data-action="open-day" data-date="${key}">+${list.length - MAX} more</button>` : "";
+    const mobile = list.length ? `<button class="sm:hidden badge badge-sm badge-primary badge-soft" data-action="open-day" data-date="${key}">${list.length}</button>` : "";
+    return `
+      <div class="a-cell group border-b border-r border-base-300 p-1.5 flex flex-col gap-1 ${inMonth ? "bg-base-100" : "bg-base-200/60"} ${past ? "" : "cursor-pointer hover:bg-base-200/40"}"
+           ${past ? `title="Past date: can't schedule"` : `data-action="open-new" data-date="${key}"`}>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full ${today ? "bg-primary text-primary-content" : inMonth ? "" : "text-base-content/40"}">${d.getDate()}</span>
+          ${past ? "" : `<span class="hidden sm:inline text-xs text-primary opacity-0 group-hover:opacity-100">+ New</span>`}
+        </div>
+        <div class="hidden sm:flex flex-col gap-1">${chips}${more}</div>${mobile}
+      </div>`;
+  }).join("");
+
+  return header + `
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <div class="flex items-center gap-2">${monthNav()}<h2 class="text-lg font-semibold ml-1">${fmtMonth(state.viewMonth)}</h2></div>${legend}
+    </div>
+    <section class="card bg-base-100 shadow-sm overflow-hidden">
+      ${weekdayHeader()}
+      <div class="grid grid-cols-7">${cells}</div>
+    </section>
+    <p class="text-xs text-base-content/60 mt-2">Click a future date to schedule. Click a session for details.</p>`;
+}
+function renderAWeek() {
+  const end = addDays(TODAY, 6);
+  const cards = [...Array(7)].map((_, i) => {
+    const d = addDays(TODAY, i), key = ymd(d), list = sessionsOn(key);
+    return `
+      <div class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold">${fmtLong(d)} ${i === 0 ? '<span class="badge badge-primary badge-sm ml-1">Today</span>' : ""}</h3>
+          <button class="btn btn-ghost btn-xs text-primary" data-action="open-new" data-date="${key}">+ Schedule</button>
+        </div>
+        ${list.length ? `<ul class="flex flex-col divide-y divide-base-200">${list.map(rowHTML).join("")}</ul>` : '<p class="text-sm text-base-content/50">No sessions scheduled.</p>'}
+      </div></div>`;
+  }).join("");
+  return `<div class="mb-3 text-sm text-base-content/70">${fmtShort(TODAY)} – ${fmtShort(end)} · next 7 days</div><div class="flex flex-col gap-3">${cards}</div>`;
+}
+function rowHTML(x) {
+  return `
+    <li class="py-2 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 cursor-pointer hover:bg-base-200/50 rounded px-2 -mx-2" data-action="open-detail" data-id="${x.id}">
+      <div class="sm:w-40 shrink-0 text-sm font-medium ${strike(x)}">${fmtTime(x.start)} – ${fmtTime(x.end)}</div>
+      <div class="flex-1 min-w-0"><div class="font-medium truncate ${strike(x)}">${esc(x.title)}</div>
+        <div class="text-xs text-base-content/60 truncate">${esc(x.attendees.join(", "))} · ${esc(x.location)}</div></div>
+      <div class="flex gap-1 shrink-0">${typeBadge(x)}${cancelBadge(x)}</div>
+    </li>`;
+}
+const weekdayHeader = () => `<div class="grid grid-cols-7 text-xs font-semibold uppercase tracking-wide text-base-content/60 border-b border-base-300">
+  ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(w => `<div class="px-2 py-2">${w}</div>`).join("")}</div>`;
+
+// ================= Variant B: month grid (density) + selected-day agenda + details panel =================
+function renderB() {
+  const sel = state.selectedDate, selD = parseYmd(sel);
+  const cells = monthDays(state.viewMonth).map(d => {
+    const key = ymd(d), inMonth = d.getMonth() === state.viewMonth.getMonth(), today = key === TODAY_KEY;
+    const list = sessionsOn(key), act = activeCount(key), selected = key === sel;
+    return `
+      <button type="button" data-action="select-day" data-date="${key}"
+        class="b-cell text-left border-b border-r border-base-300 p-1.5 flex flex-col gap-1 hover:bg-base-200/50
+               ${inMonth ? "bg-base-100" : "bg-base-200/60"} ${selected ? "ring-2 ring-inset ring-primary bg-primary/5" : ""}">
+        <div class="flex items-center justify-between w-full">
+          <span class="text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full ${today ? "bg-primary text-primary-content" : inMonth ? "" : "text-base-content/40"}">${d.getDate()}</span>
+          ${isBusy(key) ? `<span class="hidden sm:inline badge badge-xs badge-warning">Busy</span>` : ""}
+        </div>
+        ${list.length ? `
+          <div class="flex flex-wrap gap-0.5">${list.map(x => `<span class="w-2 h-2 rounded-full ${dotColor(x)}"></span>`).join("")}</div>
+          <span class="hidden sm:block text-[11px] text-base-content/60">${act} session${act === 1 ? "" : "s"}${list.length > act ? ` · ${list.length - act} cxl` : ""}</span>` : ""}
+      </button>`;
+  }).join("");
+
+  const dayList = sessionsOn(sel);
+  const agenda = dayList.length ? dayList.map(x => `
+      <button type="button" data-action="select-session" data-id="${x.id}"
+        class="w-full text-left flex gap-3 items-start rounded-lg px-2 py-2 border-l-4 ${chipColor(x)} ${state.selectedSession === x.id ? "ring-2 ring-primary" : ""}">
+        <div class="w-16 shrink-0 text-xs font-semibold ${strike(x)}">${fmtTime(x.start)}<br><span class="font-normal text-base-content/60">${fmtTime(x.end)}</span></div>
+        <div class="min-w-0 flex-1"><div class="text-sm font-medium truncate ${strike(x)}">${esc(x.title)}</div>
+          <div class="flex gap-1 mt-1">${typeBadge(x)}${cancelBadge(x)}</div></div>
+      </button>`).join("") : `<p class="text-sm text-base-content/50 py-4 text-center">No sessions on this day.</p>`;
+
+  const selSession = state.selectedSession && byId(state.selectedSession);
+  const details = selSession && selSession.date === sel ? detailHTML(selSession)
+    : `<p class="text-sm text-base-content/50">Select a session in the agenda to see its details.</p>`;
+
+  return `
+    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-5">
+      <div><h1 class="text-2xl font-bold">Uptraining calendar</h1>
+        <p class="text-base-content/60 text-sm">Pick a day to see its agenda; pick a session to see details.</p></div>
+      <button class="btn btn-primary btn-sm" data-action="open-new" data-date="${isPastDay(sel) ? TODAY_KEY : sel}">+ New session</button>
+    </div>
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <section class="card bg-base-100 shadow-sm overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3 border-b border-base-300">
+          <div class="flex items-center gap-2">${monthNav()}<h2 class="text-lg font-semibold ml-1">${fmtMonth(state.viewMonth)}</h2></div>
+          <div class="flex items-center gap-3 text-xs text-base-content/70">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-primary"></span>Individual</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-secondary"></span>Group</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-base-content/25"></span>Cancelled</span>
+            <span class="badge badge-xs badge-warning">Busy = ${BUSY_THRESHOLD}+</span>
+          </div>
+        </div>
+        ${weekdayHeader()}
+        <div class="grid grid-cols-7">${cells}</div>
+      </section>
+      <aside class="flex flex-col gap-4">
+        <section class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div><h2 class="font-semibold">${fmtLong(selD)}</h2>
+              <div class="flex gap-1 mt-1">${sel === TODAY_KEY ? '<span class="badge badge-primary badge-xs">Today</span>' : ""}${busyBadge(sel)}</div></div>
+            ${isPastDay(sel) ? `<span class="text-xs text-base-content/50">Past day</span>` : `<button class="btn btn-xs btn-primary btn-soft" data-action="open-new" data-date="${sel}">+ Schedule</button>`}
+          </div>
+          <div class="flex flex-col gap-2">${agenda}</div>
+        </div></section>
+        <section class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-1">
+          <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">Session details</h2>${details}
+        </div></section>
+      </aside>
+    </div>`;
+}
+
+// ================= Variant C: agenda-first workspace + compact month navigator =================
+function renderC() {
+  const start = parseYmd(state.selectedDate), DAYS = 14;
+  const filt = x => (state.cShowCancelled || !x.cancelled) &&
+    (state.cType === "all" || (state.cType === "group") === isGroup(x));
+
+  const mini = monthDays(state.viewMonth).map(d => {
+    const key = ymd(d), inMonth = d.getMonth() === state.viewMonth.getMonth(), act = activeCount(key);
+    const inRange = key >= state.selectedDate && key <= ymd(addDays(start, DAYS - 1));
+    const sel = key === state.selectedDate, today = key === TODAY_KEY;
+    return `<button type="button" data-action="select-day" data-date="${key}" title="${act} active session(s)"
+      class="h-9 flex flex-col items-center justify-center rounded text-xs hover:bg-base-200
+        ${sel ? "bg-primary text-primary-content hover:bg-primary" : inRange ? "bg-primary/10" : ""} ${inMonth ? "" : "text-base-content/35"} ${today && !sel ? "font-bold text-primary" : ""}">
+      ${d.getDate()}
+      <span class="flex gap-0.5 h-1.5">${act ? (isBusy(key) ? `<span class="w-1.5 h-1.5 rounded-full ${sel ? "bg-primary-content" : "bg-warning"}"></span>`.repeat(3)
+        : `<span class="w-1.5 h-1.5 rounded-full ${sel ? "bg-primary-content" : "bg-base-content/40"}"></span>`.repeat(act)) : ""}</span>
+    </button>`;
+  }).join("");
+
+  // 7-day summary from today
+  const week = SESSIONS.filter(x => x.date >= TODAY_KEY && x.date <= ymd(addDays(TODAY, 6)));
+  const wActive = week.filter(x => !x.cancelled);
+  const busiest = [...Array(7)].map((_, i) => ymd(addDays(TODAY, i))).sort((a, b) => activeCount(b) - activeCount(a))[0];
+
+  const days = [...Array(DAYS)].map((_, i) => {
+    const d = addDays(start, i), key = ymd(d), list = sessionsOn(key).filter(filt);
+    const head = `
+      <div class="sticky top-0 z-10 bg-base-200/95 backdrop-blur flex items-center justify-between gap-2 px-1 py-1.5">
+        <div class="flex items-center gap-2 text-sm font-semibold">${fmtShort(d)}
+          ${key === TODAY_KEY ? '<span class="badge badge-primary badge-xs">Today</span>' : ""}${busyBadge(key)}
+          <span class="text-xs font-normal text-base-content/50">${list.length ? `${list.length} shown` : ""}</span></div>
+        ${isPastDay(key) ? "" : `<button class="btn btn-ghost btn-xs text-primary" data-action="open-new" data-date="${key}">+ Schedule</button>`}
+      </div>`;
+    if (!list.length) return head + `<div class="text-xs text-base-content/40 px-3 pb-2">No sessions</div>`;
+    return head + `<div class="card bg-base-100 shadow-sm mb-3"><ul class="divide-y divide-base-200">${list.map(x => {
+      const open = state.selectedSession === x.id;
+      return `<li>
+        <button type="button" data-action="toggle-row" data-id="${x.id}" class="w-full text-left grid grid-cols-[5.5rem_1fr_auto] gap-3 items-center px-3 py-2.5 hover:bg-base-200/50 border-l-4 ${x.cancelled ? "border-base-content/25" : isGroup(x) ? "border-secondary" : "border-primary"}">
+          <span class="text-xs font-semibold ${strike(x)}">${fmtTime(x.start)}–<br class="sm:hidden">${fmtTime(x.end)}</span>
+          <span class="min-w-0"><span class="block text-sm font-medium truncate ${strike(x)}">${esc(x.title)}</span>
+            <span class="block text-xs text-base-content/60 truncate">${isGroup(x) ? `${x.attendees.length} attendees` : esc(x.attendees[0])} · ${esc(x.location)}</span></span>
+          <span class="flex flex-col sm:flex-row gap-1 items-end">${typeBadge(x)}${cancelBadge(x)}<span class="text-base-content/40 text-xs">${open ? "▲" : "▼"}</span></span>
+        </button>
+        ${open ? `<div class="px-4 pb-4 pt-1 bg-base-200/30">${detailHTML(x, { compact: true })}</div>` : ""}
+      </li>`; }).join("")}</ul></div>`;
+  }).join("");
+
+  return `
+    <div class="flex flex-col gap-1 mb-5">
+      <h1 class="text-2xl font-bold">Uptraining agenda</h1>
+      <p class="text-base-content/60 text-sm">${fmtShort(start)} – ${fmtShort(addDays(start, DAYS - 1))} · pick a date on the left to jump.</p>
+    </div>
+    <div class="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside class="flex flex-col gap-4">
+        <button class="btn btn-primary" data-action="open-new" data-date="${isPastDay(state.selectedDate) ? TODAY_KEY : state.selectedDate}">+ Schedule session</button>
+        <section class="card bg-base-100 shadow-sm"><div class="card-body p-3 gap-2">
+          <div class="flex items-center justify-between"><span class="text-sm font-semibold">${fmtMonth(state.viewMonth)}</span>${monthNav("btn-xs")}</div>
+          <div class="grid grid-cols-7 text-[10px] text-center text-base-content/50">${["S","M","T","W","T","F","S"].map(w => `<span>${w}</span>`).join("")}</div>
+          <div class="grid grid-cols-7 gap-0.5">${mini}</div>
+          <div class="text-[11px] text-base-content/60 flex gap-3 mt-1"><span><span class="inline-block w-1.5 h-1.5 rounded-full bg-base-content/40"></span> = 1 session</span><span><span class="inline-block w-1.5 h-1.5 rounded-full bg-warning"></span> busy</span></div>
+        </div></section>
+        <section class="card bg-base-100 shadow-sm"><div class="card-body p-3 gap-2 text-sm">
+          <span class="font-semibold">Filter</span>
+          <div class="join w-full">${["all", "individual", "group"].map(t => `<button class="btn btn-xs join-item flex-1 ${state.cType === t ? "btn-active btn-primary" : ""}" data-action="c-type" data-type="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
+          <label class="label cursor-pointer justify-between text-sm text-base-content"><span>Show cancelled</span>
+            <input type="checkbox" class="toggle toggle-sm" data-action="c-cancelled" ${state.cShowCancelled ? "checked" : ""}></label>
+        </div></section>
+        <section class="card bg-base-100 shadow-sm"><div class="card-body p-3 gap-1 text-sm">
+          <span class="font-semibold">Next 7 days</span>
+          <div class="grid grid-cols-2 gap-1 text-xs">
+            <span class="text-base-content/60">Sessions</span><span class="text-right font-medium">${wActive.length}</span>
+            <span class="text-base-content/60">Group</span><span class="text-right font-medium">${wActive.filter(isGroup).length}</span>
+            <span class="text-base-content/60">Individual</span><span class="text-right font-medium">${wActive.filter(x => !isGroup(x)).length}</span>
+            <span class="text-base-content/60">Cancelled</span><span class="text-right font-medium">${week.length - wActive.length}</span>
+            <span class="text-base-content/60">Busiest day</span><span class="text-right font-medium">${fmtShort(parseYmd(busiest))}</span>
+          </div>
+        </div></section>
+      </aside>
+      <section>${days}</section>
+    </div>`;
+}
+
+// ================= Variant registry, rendering, switcher =================
+const VARIANTS = [
+  { key: "A", name: "Month grid + upcoming-week tab", render: renderA },
+  { key: "B", name: "Month grid + day agenda + details panel", render: renderB },
+  { key: "C", name: "Agenda-first + compact month navigator", render: renderC },
+];
+
+function render() {
+  const v = VARIANTS[state.variant];
+  document.getElementById("variant-root").innerHTML = v.render();
+  document.getElementById("sw-key").textContent = v.key;
+  document.getElementById("sw-name").textContent = "· " + v.name;
+  document.getElementById("sw-count").textContent = `(${state.variant + 1}/${VARIANTS.length})`;
+  const cancelled = SESSIONS.filter(x => x.cancelled).length;
+  const selS = state.selectedSession ? byId(state.selectedSession) : null;
+  const parts = [`Month: ${fmtMonth(state.viewMonth)}`];
+  if (v.key === "A") parts.push(`Tab: ${state.aTab === "month" ? "Month" : "Upcoming week"}`);
+  else parts.push(`Selected day: ${fmtShort(parseYmd(state.selectedDate))}`, `Session: ${selS ? selS.title : "none"}`);
+  if (v.key === "C") parts.push(`Filter: ${state.cType}${state.cShowCancelled ? "" : ", hide cancelled"}`);
+  parts.push(`${SESSIONS.length} sessions (${cancelled} cancelled)`);
+  document.getElementById("sw-state").textContent = parts.join(" · ");
+  try { localStorage.setItem("tt-cal-variant", String(state.variant)); } catch (e) {}
+}
+function setVariant(i) { state.variant = (i + VARIANTS.length) % VARIANTS.length; render(); }
+
+// Event delegation for everything inside the variant
+document.getElementById("variant-root").addEventListener("click", e => {
+  const el = e.target.closest("[data-action]");
+  if (!el) return;
+  const a = el.dataset.action, id = el.dataset.id ? Number(el.dataset.id) : null;
+  switch (a) {
+    case "prev-month": state.viewMonth = new Date(state.viewMonth.getFullYear(), state.viewMonth.getMonth() - 1, 1); break;
+    case "next-month": state.viewMonth = new Date(state.viewMonth.getFullYear(), state.viewMonth.getMonth() + 1, 1); break;
+    case "today": state.viewMonth = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); state.selectedDate = TODAY_KEY; break;
+    case "a-tab": state.aTab = el.dataset.tab; break;
+    case "open-new": return openNew(el.dataset.date);
+    case "open-detail": return openDetail(id);
+    case "open-day": return openDay(el.dataset.date);
+    case "select-day": {
+      state.selectedDate = el.dataset.date;
+      const d = parseYmd(el.dataset.date);
+      if (d.getMonth() !== state.viewMonth.getMonth()) state.viewMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+      const first = sessionsOn(el.dataset.date)[0];
+      state.selectedSession = VARIANTS[state.variant].key === "B" && first ? first.id : null;
+      break;
+    }
+    case "select-session": state.selectedSession = id; break;
+    case "toggle-row": state.selectedSession = state.selectedSession === id ? null : id; break;
+    case "c-type": state.cType = el.dataset.type; break;
+    case "c-cancelled": state.cShowCancelled = el.checked; break;
+    case "cancel-session": return cancelSession(id);
+    case "attendance": return toast("Attendance form would open (prototype).", "alert-info");
+    case "stub": return toast(el.dataset.msg, "alert-info");
+    default: return;
+  }
+  render();
+});
+// Modal content uses the same actions
+document.getElementById("detail-body").addEventListener("click", e => {
+  const el = e.target.closest("[data-action]"); if (!el) return;
+  const id = Number(el.dataset.id);
+  if (el.dataset.action === "cancel-session") { document.getElementById("detail-modal").close(); cancelSession(id); }
+  else if (el.dataset.action === "attendance") toast("Attendance form would open (prototype).", "alert-info");
+  else if (el.dataset.action === "stub") toast(el.dataset.msg, "alert-info");
+});
+document.getElementById("day-body").addEventListener("click", e => {
+  const el = e.target.closest("[data-action=open-detail]"); if (el) openDetail(Number(el.dataset.id));
+});
+
+function cancelSession(id) {
+  byId(id).cancelled = true;
+  render();
+  toast("Session cancelled. It stays visible for history (prototype only).", "alert-info");
+}
+function openDetail(id) {
+  document.getElementById("detail-body").innerHTML = detailHTML(byId(id));
+  document.getElementById("day-modal").close();
+  document.getElementById("detail-modal").showModal();
+}
+function openDay(key) {
+  document.getElementById("day-title").textContent = fmtLong(parseYmd(key));
+  document.getElementById("day-body").innerHTML = `<ul class="flex flex-col divide-y divide-base-200">${sessionsOn(key).map(rowHTML).join("")}</ul>`;
+  const btn = document.getElementById("day-new");
+  btn.classList.toggle("hidden", isPastDay(key));
+  btn.onclick = () => { document.getElementById("day-modal").close(); openNew(key); };
+  document.getElementById("day-modal").showModal();
+}
+function openNew(key) {
+  const f = document.getElementById("new-form");
+  f.reset();
+  f.elements.date.value = key && !isPastDay(key) ? key : TODAY_KEY;
+  f.elements.date.min = TODAY_KEY;
+  document.getElementById("new-errors").classList.add("hidden");
+  document.getElementById("type-hint").textContent = "(one for an individual session, several for a group session)";
+  document.getElementById("new-modal").showModal();
+  f.elements.title.focus();
+}
+function toast(msg, cls = "alert-success") {
+  const t = document.createElement("div");
+  t.className = `alert ${cls} text-sm`; t.textContent = msg;
+  document.getElementById("toast-area").appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// New-session form wiring
+const courseSel = document.querySelector("#new-form [name=course]");
+COURSES.forEach(c => courseSel.insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
+const attList = document.getElementById("attendee-list");
+EMPLOYEES.forEach(e => attList.insertAdjacentHTML("beforeend",
+  `<label class="label cursor-pointer justify-start gap-2 text-sm text-base-content"><input type="checkbox" class="checkbox checkbox-sm" name="attendees" value="${esc(e)}">${esc(e)}</label>`));
+attList.addEventListener("change", () => {
+  const n = attList.querySelectorAll("input:checked").length;
+  document.getElementById("type-hint").textContent = n === 0 ? "(one for an individual session, several for a group session)"
+    : n === 1 ? "(Individual session)" : `(Group session · ${n} attendees)`;
+});
+document.getElementById("new-cancel").addEventListener("click", () => document.getElementById("new-modal").close());
+document.getElementById("new-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const data = { title: f.title.value, date: f.date.value, start: f.start.value, end: f.end.value,
+    course: f.course.value, location: f.location.value || "Training Room B",
+    attendees: [...e.target.querySelectorAll("[name=attendees]:checked")].map(x => x.value) };
+  const errors = validateNew(data), box = document.getElementById("new-errors");
+  if (errors.length) {
+    box.innerHTML = `<div><strong>Please fix the following:</strong><ul class="list-disc ml-5 mt-1">${errors.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+    box.classList.remove("hidden"); return;
+  }
+  const created = s(data.date, data.start, data.end, data.title.trim(), data.attendees, data);
+  SESSIONS.push(created);
+  document.getElementById("new-modal").close();
+  const d = parseYmd(data.date);
+  state.viewMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  state.selectedDate = data.date;
+  state.selectedSession = created.id;
+  render();
+  toast("Session scheduled (prototype only, not saved).");
+});
+
+// Switcher wiring
+document.getElementById("sw-prev").addEventListener("click", () => setVariant(state.variant - 1));
+document.getElementById("sw-next").addEventListener("click", () => setVariant(state.variant + 1));
+document.addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (["input", "select", "textarea"].includes(tag) || e.target.isContentEditable) return;
+  if (document.querySelector("dialog[open]")) return;
+  if (e.key === "ArrowLeft") setVariant(state.variant - 1);
+  if (e.key === "ArrowRight") setVariant(state.variant + 1);
+});
+
+try { const saved = Number(localStorage.getItem("tt-cal-variant")); if (saved >= 0 && saved < VARIANTS.length) state.variant = saved; } catch (e) {}
+render();
+</script>
+</body>
+</html>
