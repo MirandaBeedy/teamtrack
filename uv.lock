@@ -12,6 +12,15 @@ wheels = [
 ]
 
 [[package]]
+name = "click"
+version = "8.5.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/45/37/edbf1b0707709013c0cf2e8317e03d97ed29bf4cac709fe328904ae92a38/click-8.5.1.tar.gz", hash = "sha256:9bbfada76703fd1d784b83eea012e3e8c6a001a876543ef104fa56aaaeb072b4", size = 399151, upload-time = "2026-11-06T17:37:01.021Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl", hash = "sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37", size = 126163, upload-time = "2026-11-06T17:36:59.287Z" },
+]
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -32,6 +41,33 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/24/ee/343918ea09635e6971a2ade48e3d5faf44a2fc26d5b2afc83aa818b66ecd/django-6.1.4.tar.gz", hash = "sha256:15426d60693e8d1cdeb73cbbb776a2222a6953cf9e16de32e303bd9581e3cbef", size = 11335413, upload-time = "2026-12-02T12:54:18.173Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/5e/fa/9d178231a76bcfbf70335e39dabdb7ab78ab31ed8b88592c2e984fc7f506/django-6.1.4-py3-none-any.whl", hash = "sha256:941282c664a01ab88c5d895c53ddcd30bb171df880a8f21cae526823ee6ce57b", size = 8440762, upload-time = "2026-12-02T12:54:11.868Z" },
+]
+
+[[package]]
+name = "django-click"
+version = "2.5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/fc/e9/80f860c3f2bb9bdcc58de6b9578bbc6b4a57bedefdc97211e736fb960380/django_click-2.5.0.tar.gz", hash = "sha256:60d346a04d0db991d0bb31754c0dcad282643aa26a4701ca5ff5df742a7473f8", size = 7251, upload-time = "2026-01-10T13:19:37.958Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/27/43/a8eedd594b0f1d5e736ad5afd48ff4431566d2760b79115af40d8b4e950a/django_click-2.5.0-py3-none-any.whl", hash = "sha256:6bcb71d0bac47f67b91d9ee1972d881d72b5bf20cd2a45a57265cdfac49b88aa", size = 7887, upload-time = "2026-01-10T13:19:37.13Z" },
+]
+
+[[package]]
+name = "django-tailwind-cli"
+version = "4.10.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+    { name = "django" },
+    { name = "django-click" },
+    { name = "semver" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/03/a5/7eb53c722dad09c135f24c93a74ee94aadcf0abb73778eb495e5337d5bf2/django_tailwind_cli-4.10.1.tar.gz", hash = "sha256:702a17263cc8eeffc88c7d65cb86e9f633c63ca4412a9d84ab89fd4f910dfd66", size = 186892, upload-time = "2026-12-02T21:15:03.799Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1f/84/ed8c9c68db6cfc2b71b6d3c0a35a7eeac1d75b89227aa5aa10754e927181/django_tailwind_cli-4.10.1-py3-none-any.whl", hash = "sha256:f57818c656c641a25065081ba23c2dd252e9cd64bc315ce350e08acb54fb353a", size = 56734, upload-time = "2026-12-02T21:15:02.669Z" },
 ]
 
 [[package]]
@@ -124,6 +160,15 @@ wheels = [
 ]
 
 [[package]]
+name = "semver"
+version = "3.2.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1c/4c/2a055b8b795e8df3c21f72a2a2ba0fb5e3b740d70d271add8738f1c67036/semver-3.2.1.tar.gz", hash = "sha256:0758c6e930eaa92d1fa6522cdfaed9f1d7d960e969e690a9438bbcf87fbe8cde", size = 298720, upload-time = "2026-12-06T07:29:12.889Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3f/13/2c23d0ff6afa5e70478bf372a5e2e6289aafb45d9719c4bdaaf5763d25c1/semver-3.2.1-py3-none-any.whl", hash = "sha256:51f2a9e3d7104549ee62a6e8951a9bcec81d4b9b99b4525b268ce2d42f137278", size = 20346, upload-time = "2026-12-06T07:29:11.247Z" },
+]
+
+[[package]]
 name = "sqlparse"
 version = "0.6.1"
 source = { registry = "https://pypi.org/simple" }
@@ -135,9 +180,10 @@ wheels = [
 [[package]]
 name = "teamtrack"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "django" },
+    { name = "django-tailwind-cli" },
 ]
 
 [package.dev-dependencies]
@@ -148,7 +194,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "django", specifier = ">=6.1.4" }]
+requires-dist = [
+    { name = "django", specifier = ">=6.1,<6.2" },
+    { name = "django-tailwind-cli", specifier = "==4.10.1" },
+]
 
 [package.metadata.requires-dev]
 dev = [

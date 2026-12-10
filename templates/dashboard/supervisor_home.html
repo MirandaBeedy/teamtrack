@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Supervisor dashboard · TeamTrack{% endblock %}
+
+{% block content %}
+  <h1 class="text-3xl font-bold">Supervisor dashboard</h1>
+  <p class="mt-2 text-base-content/70">Welcome, {{ user.get_full_name|default:user.username }}.</p>
+
+  <div class="alert alert-info alert-soft mt-6" role="status">
+    <span>
+      Your team's Needs Attention, This Week, roster and drafts will appear here
+      as TeamTrack's features are built.
+    </span>
+  </div>
+{% endblock %}

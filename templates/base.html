@@ -1,0 +1,56 @@
+{% load static tailwind_cli %}
+<!doctype html>
+<html lang="en" data-theme="corporate">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}TeamTrack{% endblock %}</title>
+    {% tailwind_css %}
+    {# History-restore requests must not be sent as htmx requests (they need a full page). #}
+    <meta name="htmx-config" content='{"historyRestoreAsHxRequest": false}' />
+    {# htmx 2.0.11, stored locally as a pinned static file. No CDN. #}
+    <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  </head>
+  <body class="flex min-h-screen flex-col bg-base-200"
+        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    <header>
+      <nav class="navbar bg-base-100 shadow-sm">
+        <div class="navbar-start">
+          <a class="btn btn-ghost text-xl" href="{% if user.is_authenticated %}{% url 'dashboard:home' %}{% else %}{% url 'accounts:login' %}{% endif %}">
+            TeamTrack
+          </a>
+        </div>
+        <div class="navbar-end gap-2">
+          {% if user.is_authenticated %}
+            <span class="text-sm opacity-70">
+              {{ user.get_full_name|default:user.username }}
+              {% if user.profile.role %}<span class="badge badge-soft badge-primary ml-1">{{ user.profile.get_role_display }}</span>{% endif %}
+            </span>
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+            </form>
+          {% endif %}
+        </div>
+      </nav>
+    </header>
+
+    <main class="container mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      {% if messages %}
+        <div class="mb-6 space-y-2">
+          {% for message in messages %}
+            <div class="alert alert-soft {% if message.tags %}alert-{{ message.tags }}{% endif %}" role="alert">
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer footer-center bg-base-100 p-4 text-sm text-base-content/70">
+      <p>TeamTrack: coaching, training and development records. Demo data is fictional.</p>
+    </footer>
+  </body>
+</html>

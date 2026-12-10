@@ -1,0 +1,13 @@
+/* Tailwind + daisyUI source. Compiled to assets/css/tailwind.css (not committed). */
+@import "tailwindcss";
+@source "../templates";
+@source "../accounts";
+@source "../coaching";
+@source "../training";
+@source "../goals";
+@source "../scheduling";
+@source "../dashboard";
+
+@plugin "daisyui" {
+  themes: corporate --default;
+}

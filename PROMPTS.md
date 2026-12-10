@@ -4,6 +4,169 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-10: Phase 1, walking skeleton (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 1 of the approved plan: tooling, the base layout, sign-in, the `Profile` model with role validation, the profile-check guard, admin profile editing, the first `seed` command and the setup compatibility checks. Use TDD for the three approved behaviors, then pass every gate.
+**Continues from** prompt 33 of the previous entry (same day, after `/clear`). The numbering continues so no prompt is logged twice.
+
+### Prompts (in order, verbatim)
+
+**34. Start Phase 1**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 1
+
+**35. Approve the TDD behaviors and start the first RED test**
+
+> I approve all three proposed TDD behaviors and the remaining normal implementation and testing approach.
+>
+> Proceed with the first TDD behavior. Show me the RED test, explain what it proves and why it fails, and wait for my approval before implementing GREEN.
+>
+> Follow the TDD skill's approval checkpoints throughout Phase 1.
+
+**36. Approve RED for profile validation and ask for positive tests**
+
+> I approve the RED test and the readable validation messages.
+>
+> Proceed with the minimal GREEN implementation. Ensure there are no duplicate validation messages.
+>
+> Also include explicit positive tests confirming that valid employee and supervisor profiles pass full_clean().
+>
+> Run the tests, show me the GREEN results and wait for my approval before proceeding to the second TDD behavior.
+
+**37. Approve GREEN for profile validation and start the guard's RED test**
+
+> I approve GREEN for behavior 1.
+>
+> Confirm that consolidating the migrations did not affect the existing development database.
+>
+> Proceed with behavior 2, the shared profile-check guard. Show me the RED test, explain what it proves and why it fails, and wait for my approval before implementing GREEN.
+
+**38. Approve RED for the guard**
+
+> I approve the RED tests and the proposed GREEN implementation.
+>
+> Proceed with the shared ProfileRequiredMixin, reusable role validation and friendly 403 page.
+>
+> Include the proposed positive tests for valid supervisors, valid employees and anonymous users. Preserve all previously passing tests.
+>
+> Ensure administrators without profiles can still access Django admin.
+>
+> Show me the GREEN results and wait for my approval before proceeding to behavior 3.
+
+**39. Approve GREEN for the guard and start the seed RED test**
+
+> I approve GREEN for behavior 2.
+>
+> I also approve adding a faster password hasher strictly within the test environment after behavior 3. Do not change development or production password hashing.
+>
+> Proceed with behavior 3, seed idempotency. Show me the RED test, explain what it proves and why it fails, and wait for my approval before implementing GREEN.
+>
+> Preserve all previously passing tests and existing development data.
+
+**40. Approve RED for the seed and add conflict handling**
+
+> I approve the RED test and the proposed GREEN implementation.
+>
+> Also add a test confirming that a manually changed password remains unchanged after rerunning seed.
+>
+> If an existing username or employee ID conflicts with the intended demo data, do not overwrite or silently repurpose the existing account. Report the conflict clearly.
+>
+> Proceed with GREEN, preserve all previously passing tests and show me the results.
+>
+> Do not run seed against the development database yet. Wait for my approval before proceeding with the remaining Phase 1 implementation.
+
+**41. Approve GREEN for the seed and finish Phase 1**
+
+> I approve GREEN for behavior 3, including the conflict-handling approach and its documented trade-off.
+>
+> Proceed with the remaining Phase 1 implementation and acceptance criteria in the approved PRD and plan.
+>
+> Complete the remaining compatibility checks, normal implementation, automated tests, README notes, and verified tooling commands in CLAUDE.md.
+>
+> Run the full test suite, Ruff formatting and linting checks, and Django system checks. Resolve any failures and report any remaining warnings or limitations.
+>
+> Preserve existing development data. Do not begin Phase 2.
+>
+> Once everything is ready, provide instructions for manually verifying Phase 1 in the browser and wait for my approval before logging, committing and pushing.
+
+**42. Approve the Ruff change and seed the development database**
+
+> I approve the Ruff configuration adjustment and the documented compatibility decisions.
+>
+> Proceed with migrating and seeding the development database using the approved non-destructive seed command.
+>
+> Do not begin Phase 2 or commit yet. I will perform the manual browser verification.
+
+**43. Approve Phase 1 and request the session log**
+
+> I approve Phase 1. All nine manual verification checks passed.
+>
+> 1. Styled sign-in page and anonymous redirect worked.
+> 2. Morgan Reyes reached the supervisor dashboard.
+> 3. Sign out returned to login, and direct GET logout returned HTTP 405.
+> 4. Jordan Ellis reached the employee dashboard, and an incorrect password was rejected.
+> 5. Admin profile fields were populated, and the supervisor dropdown contained only the two expected supervisors without add or edit shortcuts.
+> 6. Both invalid role assignments were rejected with the expected validation messages.
+> 7. The superuser without a profile received the friendly access denied page but retained Django admin access.
+> 8. I changed Casey Brooks's job title from Senior Support Specialist to Lead Support Specialist. Rerunning seed preserved the change.
+> 9. Git status showed no individual generated CSS, downloaded Tailwind program or database files.
+>
+> Preserve my development database and manual changes.
+>
+> Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections. End the entry with a short summary: the outcome, any places where I deviated from a recommended answer or asked follow-up questions, and anything that went sideways.
+>
+> Show me the session log for review before committing and pushing. Verify that generated files, the database and any private credentials will not be committed.
+>
+> Do not begin Phase 2 yet.
+
+### Summary
+
+**Outcome:**
+- Phase 1 is implemented and approved. The automated gates pass: 46 pytest tests, `ruff format --check` and `ruff check`. All nine manual browser checks passed.
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - `Profile` role validation, with one readable message per case
+  - the shared `ProfileRequiredMixin`, which gives a friendly 403 for a missing or invalid profile while admin still works
+  - an idempotent, create-only `seed` command
+- **Also built:**
+  - settings: SQLite IMMEDIATE mode with a 20-second timeout, America/Chicago, `DUE_SOON_DAYS`, and the six apps
+  - the styled base layout, login and POST-only logout
+  - role-specific placeholder dashboards
+  - the admin profile inline, whose supervisor dropdown lists only supervisors
+  - a test-only fast password hasher
+  - the README, and a verified Commands section in `CLAUDE.md`
+- **All six setup compatibility checks are done and recorded in the README:**
+  - tailwind-cli-extra 2.10.35 builds on Windows (Tailwind 4.3.4, daisyUI 5.7.50)
+  - every prototype daisyUI class compiles, and the corporate theme applies
+  - the deprecation has no announced removal date
+  - the output goes to `assets/css/tailwind.css`
+  - htmx is pinned to 2.0.11, which supports `historyRestoreAsHxRequest`
+  - the packaging stub was removed
+- The development database was migrated and seeded with 8 demo accounts, and my manual edits are preserved.
+
+**Where I deviated from or extended the recommendation:**
+- **Positive tests (prompts 36 and 38):** I asked for explicit tests that valid profiles pass `full_clean()`, and for tests of valid users, anonymous users and superuser admin access alongside the guard.
+- **Migration check (prompt 37):** I asked Claude to confirm that folding two migrations into one hadn't touched the development database. It hadn't, because no `accounts` migration had been applied.
+- **Hasher scope (prompt 39):** I approved the faster hasher only for tests, with development and production hashing unchanged.
+- **Seed conflicts (prompt 40):** I added a test that a changed password survives a rerun, and required that a conflicting username or employee ID is reported, never overwritten or reused. Claude identified demo accounts by username plus employee ID. I approved its trade-off: hand-editing a demo account's employee ID makes it show up as a conflict, though it is still left unchanged.
+- **Ruff configuration (prompt 42):** I approved excluding Markdown and pinning the classic default rules, which goes beyond the ThoughtTronix config in the PRD.
+- **Who seeds (prompt 42):** I had Claude migrate and seed the development database, and created the superuser myself.
+
+**Follow-up questions Claude raised:**
+- approval at every TDD checkpoint: the behavior list, then each RED and GREEN
+- whether to approve the Ruff configuration change
+- whether Claude or I should run `migrate` and `seed` on the development database
+
+**What went sideways:**
+- **The first RED test was partly green.** The "employee supervised by an employee" case already raised an error, because the foreign key's `limit_choices_to` check gave Django's unfriendly message. Claude tightened the assertion to the exact readable message before asking for approval.
+- **A line break failed the guard test.** The 403 template wrapped "contact an / administrator" across two lines. Claude made a mechanical template fix and left the approved test unchanged.
+- **The admin inline heading was wrong.** With `max_num=1`, Django titles the inline with the singular name, so "TeamTrack profile" didn't appear until `verbose_name` was also set.
+- **Ruff 0.17 rewrote a document.** `ruff format` reformatted code samples inside the approved `research/technical-research.md`, and the newer default rules flagged normal Django code. Claude restored the document exactly from git and pinned the Ruff behavior (approved in prompt 42).
+- **The test suite was slow.** It took about 30 seconds because of password hashing, until the test-only hasher brought it under 2 seconds.
+- **An outstanding warning.** `django_tailwind_cli.W002`, the deprecation of the bundled daisyUI program, prints on every `manage.py` command. It was kept unsilenced on purpose.
+
+---
+
 ## 2026-12-10: Commit the planning artifacts and add CLAUDE.md
 
 **Tool:** Claude Code (Claude Opus 5.5)

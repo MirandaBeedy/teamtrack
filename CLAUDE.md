@@ -21,6 +21,14 @@ Django web app where supervisors manage their team's coaching, training, goals a
 - Calendar views return htmx partials only when `HX-Request` is present and `HX-History-Restore-Request` is absent, and vary on both headers
 - Fictional demo data only
 
+## Commands
+
+- `uv sync`: install dependencies
+- `uv run python manage.py tailwind build`: compile `assets/css/tailwind.css`
+- `uv run python manage.py tailwind runserver`: dev server plus Tailwind watcher
+- `uv run python manage.py seed`: load fictional demo data (create-only, never overwrites)
+- `uv run pytest`, `uv run ruff format --check .`, `uv run ruff check .`: the automated gates
+
 ## References
 
 - Requirements: `prd/teamtrack.md`

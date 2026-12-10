@@ -24,3 +24,9 @@ staticfiles/
 .ruff_cache/
 .coverage
 htmlcov/
+# Tailwind (django-tailwind-cli): downloaded program and compiled CSS
+.django_tailwind_cli/
+assets/css/tailwind.css
+
+# Protected course materials (served only through the download view)
+protected_media/
