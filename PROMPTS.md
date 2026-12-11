@@ -4,6 +4,158 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-11: Phase 4, training catalog and protected materials (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 4 of the approved plan: the shared course catalog with creator-only editing and deleting, delete protection for courses with assignments, material files in private storage with a protected download view, upload type and size limits, and seed courses. Use TDD for the three approved behaviors, then pass every gate.
+**Continues from** prompt 63 of the previous entry (same day, after `/clear`). The numbering continues so no prompt is logged twice.
+
+### Prompts (in order, verbatim)
+
+**64. Start Phase 4**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 4
+
+**65. Approve the TDD behaviors and design and start the first RED test**
+
+> I approve all three proposed TDD behaviors and the Phase 4 design.
+>
+> Proceed with the first RED test. Show me the test code, failing output, and explanation before implementing GREEN. Ensure the failure results from the missing business rule rather than missing infrastructure.
+>
+> Additional requirements:
+>
+> - Keep TrainingAssignment minimal and defer its workflows and duplicate-assignment constraint to Phase 5.
+> - Ensure unauthorized edit and delete attempts leave the course and its material unchanged.
+> - Use unique storage filenames and remove replaced or deleted materials only after a successful database commit.
+> - Ensure protected materials cannot be accessed through a public media URL.
+> - Preserve all existing functionality and development database records.
+>
+> Continue following the approved PRD and implementation plan. Do not begin Phase 5.
+
+**66. Approve RED for creator-only changes, strengthen the test and start behavior 2**
+
+> Approved. Proceed with GREEN for Behavior 1 using your proposed authorization checks.
+>
+> Strengthen the test to verify that the original creator ID, description, external link, and material remain unchanged, and that the unauthorized replacement file is never stored.
+>
+> Enforce both the supervisor role and course ownership before allowing edit or delete actions.
+>
+> Run the Behavior 1 tests and full regression suite. Once GREEN is confirmed, proceed to the RED test for Behavior 2 and present it for approval before implementing GREEN.
+
+**67. Approve RED for protected downloads, add header requirements and start behavior 3**
+
+> Approved. Proceed with GREEN for Behavior 2 using your proposed ProfileRequiredMixin and FileResponse implementation.
+>
+> Ensure protected downloads use attachment disposition, Cache-Control: private, no-store, and X-Content-Type-Options: nosniff.
+>
+> Include the proposed normal tests confirming that protected files cannot be accessed through public media URLs and that courses without materials return 404.
+>
+> Run the Behavior 2 tests and full regression suite. Once GREEN is confirmed, proceed to the RED test for Behavior 3 and present it for approval before implementing GREEN.
+
+**68. Approve RED for upload validation and finish Phase 4**
+
+> Approved. Implement GREEN for Behavior 3 using your proposed model-level file extension and size validators.
+>
+> Regenerate the initial training migration as proposed, provided it has not been applied or committed.
+>
+> Once GREEN is confirmed, proceed with the remaining Phase 4 implementation and normal tests, including:
+>
+> - Course creation, editing, deletion, and shared catalog access.
+> - Course deletion protection when assignments exist.
+> - Material replacement, removal, and post-commit file cleanup.
+> - Optional materials and external links.
+> - Required field and estimated completion time validation.
+> - Idempotent seed data.
+>
+> Preserve all existing functionality and development database records.
+>
+> Once implementation is complete, apply the necessary migrations, rebuild Tailwind, and run the full regression suite, Ruff lint and formatting checks, Django system checks, and migration consistency checks.
+>
+> Present the complete implementation summary, automated verification results, seed course IDs and details, and numbered browser verification checklist with login accounts, exact URLs, sample inputs, and expected results.
+>
+> Do not commit, push, or begin Phase 5 until I approve.
+
+**69. Approve Phase 4 and request the session log, README and final review**
+
+> All 19 required Phase 4 browser verification tests passed. I approve the Phase 4 implementation.
+>
+> During manual verification, I confirmed the download security headers in browser Developer Tools and verified the original and replacement material files were removed from protected storage when appropriate.
+>
+> Test 10 initially appeared unsuccessful, but I resolved the issue during manual verification and the test passed. Do not invent a cause or claim a code fix unless one was actually made.
+>
+> Optional Test 20 was deferred because assignment deletion protection is covered by automated testing and can be verified through the interface in Phase 5.
+>
+> Please finalize Phase 4:
+>
+> - Update PROMPTS.md with all session prompts, decisions, TDD results, and browser verification outcomes, newest session first.
+> - Correct the regression test count: Phase 3 ended with 219 tests, and Phase 4 ended with 282 tests, an increase of 63.
+> - Document that the seed restored Jordan's missing corrective feedback record without modifying existing records.
+> - Update README.md as appropriate for the training catalog, protected materials, upload restrictions, and demo courses.
+> - Run all final automated checks.
+> - Review the Git diff and confirm no protected materials, database files, secrets, or temporary test files are included.
+>
+> Present the final verification results, changed files, and proposed commit message.
+>
+> Do not commit, push, or begin Phase 5 until I approve.
+
+### Summary
+
+**Outcome:**
+- Phase 4 is implemented and approved. The automated gates pass: 282 pytest tests (219 at the end of Phase 3, so 63 are new, all in `training/tests/`), `ruff check`, `ruff format --check`, `manage.py check` (only the known `W002` warning), and `makemigrations --check` (no changes).
+- **Browser verification:** all 19 required checks passed. I confirmed the download security headers in the browser's developer tools, and confirmed that the original and the replacement material files were removed from protected storage when they should be. Optional check 20 (deleting a course that has an assignment, in the browser) was deferred. Automated tests cover it, and it can be checked in the interface once Phase 5 adds assignments.
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - **Only the creator can edit or delete a course.** For another supervisor and for an employee, GET and crafted POST requests to `edit/` and `delete/` return 403. The creator, title, description, external link, time and material are unchanged, and the attempted replacement file is never stored. RED failed on `assert 200 == 403`. GREEN added `services.refuse_unless_creator()`, which checks the supervisor role as well as ownership.
+  - **Material downloads are protected.** An anonymous user is redirected to login, a user with no profile gets 403, and a valid user gets the file with `Content-Disposition: attachment`, `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`. RED failed because the scaffolded view returned the file to an anonymous user (`assert 200 == 302`). GREEN put the view behind `ProfileRequiredMixin` and set the attachment and headers.
+  - **Upload limits.** Only PDF, Word, PowerPoint, Excel, plain text, PNG and JPEG files are accepted, up to and including exactly 10 MB. HTML, SVG, scripts, executables, macro-enabled Office files, files with no extension, double extensions (`.pdf.html`) and files over 10 MB are rejected, through the form and through `full_clean()`. RED: 10 cases failed on assertions and the 13 allowed cases already passed. GREEN added `training/validators.py` and attached the validators to the model field.
+- **Also built:**
+  - **Models:** `Course`, with `estimated_minutes` (at least 1) and a `created_by` that is never changed, and a minimal `TrainingAssignment` (`course` uses `PROTECT`). The duplicate-assignment constraint and the assignment workflows are left for Phase 5.
+  - **Storage:** `training/storage.py` keeps files under `PROTECTED_MEDIA_ROOT` with no base URL, so `.url` raises an error. Each upload gets its own folder (`course_materials/<uuid>/<original name>`).
+  - **`training/services.py`:**
+    - `save_course` validates and saves. It deletes a replaced or cleared file only after the commit, and removes a newly stored upload if the save fails.
+    - `delete_course` turns `ProtectedError` into a friendly message and deletes the file after the commit.
+  - **Views, URLs and templates:** the catalog list, detail, create, edit (replace or remove the material), delete and the `material/` download. There's a Training link in the navigation for both roles, and a test fixture that keeps test uploads in a temporary folder.
+- **Normal tests:**
+  - catalog access for every valid user
+  - sign-in and profile requirements
+  - Edit and Delete buttons only for the creator
+  - 404s for missing courses and for courses without material
+  - no public URL for the files
+  - creating a course with and without the optional fields
+  - unique stored names for duplicate file names
+  - employees can't create courses
+  - required fields and estimated-time validation
+  - rejection of non-web links
+  - a rejected upload is never stored
+  - file replacement, removal and deletion only after the commit
+  - a failed save keeps the old file
+  - an invalid edit changes nothing
+  - delete protection with an assignment created directly in the test
+  - the seed
+- **Seed:** 6 fictional courses (`training/demo.py`), 3 for each supervisor. Some have links, some have materials (one `.txt` file and two small, valid PDFs), and one has neither. Courses are matched by title. On the development database, after a backup: "Training courses: 6 created", with course IDs 1 to 6. Users (34), profiles (33) and addenda (5) were unchanged.
+- **The seed restored Jordan Ellis's missing Corrective Feedback record** ("Two tickets last week were closed…"). It had evidently been deleted from the development database during Phase 3 browser checks. Because the seed adds missing demo records, it recreated this one as ID 13 ("Coaching records: 1 created, 9 already present"). No existing record was changed.
+- The README now covers the training catalog, protected materials, upload limits and the demo courses.
+
+**Design decisions (within the PRD):**
+- The catalog is shared. Every user with a valid profile can view it and download materials, because employees will need them for assigned training in Phase 5. Only supervisors can create courses. Courses are never out of scope, so a forbidden edit or delete returns 403, not 404.
+- The upload rules live on the model field, not just the form, so services and the seed follow them too. The size limit is defined once, in `training/validators.py`.
+- Estimated completion time is stored as whole minutes and shown in hours and minutes.
+- An unapplied, uncommitted `training/0001_initial` migration was regenerated to include the validators, so no second migration was needed.
+- Courses aren't registered in Django admin, so admin can't bypass the creator rule.
+
+**Where I deviated from or extended the recommendation:**
+- **Extra requirements before RED (prompt 65):** a minimal `TrainingAssignment`, unchanged data after refused actions, unique stored file names, deleting files only after the commit, and no public URL. Claude built all of these into the design and tested each.
+- **Stronger creator test (prompt 66).** I required checks on the creator ID, description, external link and material, plus proof that the unauthorized file was never stored, and both role and ownership checks. Claude added the assertions (it was still RED before the fix) and checked both conditions in `refuse_unless_creator()`.
+- **Download headers (prompt 67).** I required `Cache-Control: private, no-store` and `nosniff`. Claude added them to the approved test before GREEN, plus the 404 and no-public-URL tests.
+
+**What went sideways:**
+- **Browser check 10** (removing a course's material) at first appeared to fail during manual verification. I resolved it during verification and the check passed. No cause was identified, and no code was changed because of it.
+- **Wrong test count in the review summary.** Claude's summary said "251 before this phase; 61 are new". 251 was a count from partway through Phase 4 (after behavior 3), and 61 left out the two seed tests. The correct figures are 219 after Phase 3, 282 after Phase 4, and 63 new tests.
+- **An encoding error in a helper script.** A script Claude used to edit a template failed with a Windows `cp1252` decode error on the "←" character. Claude checked that the files the script had already rewritten were undamaged (they contained no non-ASCII characters, and their diffs matched the intended lines), then re-applied the edit as UTF-8.
+- **An escaped apostrophe in a test.** The delete-protection test first looked for the message in the page HTML, where the apostrophe is escaped (`can&#x27;t`). The test now reads the message from Django's message storage.
+- **An outstanding warning.** `django_tailwind_cli.W002` still prints on every `manage.py` command, unsilenced on purpose, as in earlier phases.
+
+---
+
 ## 2026-12-11: Phase 3, complete coaching workflow (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

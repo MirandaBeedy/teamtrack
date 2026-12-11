@@ -5,7 +5,9 @@ development goals and uptraining sessions, and employees see and act on their
 own records. Requirements are in `prd/teamtrack.md`, and the phase plan is in
 `plans/teamtrack.md`.
 
-**Status:** Phase 1 (walking skeleton: tooling, layout, sign-in and profiles).
+**Status:** Phases 1–4 complete: sign-in and profiles; onboarding, passwords,
+the employee directory and profile pages; the coaching workflow; and the
+training catalog with protected course materials.
 
 ## Requirements
 
@@ -59,11 +61,46 @@ acknowledged records with and without a comment, a record with an addendum, a
 follow-up that is due, and a completed follow-up. Their dates are set relative
 to the day they're first created.
 
+`seed` also adds 6 fictional training courses, 3 from each supervisor:
+
+| Course                      | Creator         | External link | Material file                   |
+|-----------------------------|-----------------|---------------|---------------------------------|
+| De-escalation Basics        | Morgan Reyes    | Yes           | `de-escalation-checklist.txt`   |
+| Writing Clear Ticket Notes  | Morgan Reyes    | —             | `ticket-notes-guide.pdf`        |
+| Knowledge Base Style Guide  | Morgan Reyes    | Yes           | —                               |
+| Forklift Safety Refresher   | Priya Natarajan | —             | `forklift-safety-refresher.pdf` |
+| Cycle Counting Fundamentals | Priya Natarajan | Yes           | —                               |
+| Work Order Documentation    | Priya Natarajan | —             | —                               |
+
+The links point to `example.com`, and the material files are small fictional
+documents.
+
 `seed` is safe to run again. It creates only missing demo data and never
 changes, resets or deletes existing rows, including demo accounts you've
 edited. If a demo username or employee ID is already used by a different
 account, that account is left alone, the conflict is printed as a warning, and
 the summary line counts it as skipped.
+
+## Training catalog and protected materials
+
+- The course catalog at `/training/courses/` is shared. Every signed-in user
+  with a TeamTrack profile can browse it and download course materials.
+  Supervisors add courses. Only the supervisor who created a course can edit
+  or delete it, and a course that has training assignments can't be deleted.
+- Material files are stored in `protected_media/` (git-ignored, created on the
+  first upload), outside any public media or static folder. No URL serves
+  that folder. Files are downloaded only through
+  `/training/courses/<id>/material/`, which requires sign-in and a valid
+  profile and always sends the file as an attachment, with
+  `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
+- Uploads are limited to PDF, Word (`.doc`, `.docx`), PowerPoint (`.ppt`,
+  `.pptx`), Excel (`.xls`, `.xlsx`), plain text (`.txt`), PNG and JPEG
+  (`.jpg`, `.jpeg`) files of at most 10 MB. HTML, SVG and every other type are
+  rejected.
+- Each upload is stored under its own unique folder with its original file
+  name. A replaced or removed material file, and the file of a deleted course,
+  is deleted only after the database change is saved.
+- Tests store uploads in a temporary folder, never in `protected_media/`.
 
 Administrators sign in to `/admin/` with a superuser. A superuser without a
 TeamTrack profile can use admin but gets an "Access denied" page in the app.

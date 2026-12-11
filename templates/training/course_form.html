@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}{% if course %}Edit course{% else %}New course{% endif %} · TeamTrack{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-2xl">
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h1 class="card-title text-2xl">{% if course %}Edit {{ course.title }}{% else %}New course{% endif %}</h1>
+        <p class="text-sm text-base-content/70">
+          Materials can be PDF, Word, PowerPoint, Excel, plain text, PNG or JPEG files up to 10 MB. Only signed-in TeamTrack users can download them.
+        </p>
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-error alert-soft" role="alert">
+            {% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          <fieldset class="fieldset">
+            {% for field in form %}
+              <label class="label" for="{{ field.id_for_label }}">
+                {{ field.label }}{% if not field.field.required %} <span class="opacity-60">(optional)</span>{% endif %}
+              </label>
+              {% if field.name == "material" %}
+                {% if course.material %}
+                  <p class="text-sm">Current file: {{ course.material_filename }}</p>
+                  <label class="label text-sm">
+                    <input type="checkbox" name="{{ field.html_name }}-clear" id="{{ field.html_name }}-clear_id" class="checkbox checkbox-sm" />
+                    Remove the current file
+                  </label>
+                  <span class="text-sm opacity-70">Or choose a new file to replace it:</span>
+                {% endif %}
+                <input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="file-input w-full"
+                       accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.png,.jpg,.jpeg" />
+              {% else %}
+                {{ field }}
+              {% endif %}
+              {% for error in field.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
+            {% endfor %}
+          </fieldset>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">{% if course %}Save changes{% else %}Add course{% endif %}</button>
+            <a href="{% if course %}{% url 'training:course_detail' course.pk %}{% else %}{% url 'training:course_list' %}{% endif %}" class="btn btn-ghost">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Training catalog · TeamTrack{% endblock %}
+
+{% block content %}
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-3xl font-bold">Training catalog</h1>
+    {% if can_create %}
+      <a href="{% url 'training:course_new' %}" class="btn btn-primary">New course</a>
+    {% endif %}
+  </div>
+  <p class="mt-2 text-base-content/70">Courses are shared by every supervisor. Only a course's creator can edit or delete it.</p>
+
+  <div class="card mt-6 bg-base-100 shadow-sm">
+    <div class="card-body">
+      {% if courses %}
+        <div class="overflow-x-auto">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Course</th>
+                <th>Estimated time</th>
+                <th>Material</th>
+                <th>Created by</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for course in courses %}
+                <tr>
+                  <td><a class="link link-primary" href="{% url 'training:course_detail' course.pk %}">{{ course.title }}</a></td>
+                  <td>{{ course.estimated_time_display }}</td>
+                  <td>
+                    {% if course.material %}<span class="badge badge-soft badge-info">File</span>{% endif %}
+                    {% if course.external_link %}<span class="badge badge-soft">Link</span>{% endif %}
+                    {% if not course.material and not course.external_link %}—{% endif %}
+                  </td>
+                  <td>{{ course.created_by.get_full_name|default:course.created_by.username }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if page_obj.has_other_pages %}
+          <div class="join mt-4">
+            {% if page_obj.has_previous %}
+              <a class="join-item btn btn-sm" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+            {% endif %}
+            <span class="join-item btn btn-sm btn-disabled">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+              <a class="join-item btn btn-sm" href="?page={{ page_obj.next_page_number }}">Next</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% else %}
+        <p class="text-center">No courses in the catalog yet.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

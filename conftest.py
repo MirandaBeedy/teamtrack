@@ -63,6 +63,31 @@ def make_coaching_record(employee, author, *, acknowledged=False, **fields):
     return record
 
 
+def make_course(created_by, *, material=None, **fields):
+    """Create a validated course directly. ``material`` is an uploaded file."""
+    from training.models import Course
+
+    values = {
+        "title": "Handling Escalations",
+        "description": "How to take ownership of an escalated case.",
+        "estimated_minutes": 45,
+        **fields,
+    }
+    course = Course(created_by=created_by, **values)
+    if material is not None:
+        course.material = material
+    course.full_clean()
+    course.save()
+    return course
+
+
+@pytest.fixture(autouse=True)
+def protected_media_in_tmp(settings, tmp_path):
+    """Store course materials in a temporary folder, never in protected_media/."""
+    settings.PROTECTED_MEDIA_ROOT = tmp_path / "protected_media"
+    return settings.PROTECTED_MEDIA_ROOT
+
+
 @pytest.fixture
 def supervisor(db):
     return make_user("sup-alpha", Profile.Role.SUPERVISOR)

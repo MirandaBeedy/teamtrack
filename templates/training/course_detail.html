@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.title }} · TeamTrack{% endblock %}
+
+{% block content %}
+  <a href="{% url 'training:course_list' %}" class="link link-hover text-sm">← Training catalog</a>
+
+  <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
+    <h1 class="text-3xl font-bold">{{ course.title }}</h1>
+    {% if can_change %}
+      <div class="flex flex-wrap gap-2">
+        <a href="{% url 'training:course_edit' course.pk %}" class="btn btn-outline btn-sm">Edit</a>
+        <a href="{% url 'training:course_delete' course.pk %}" class="btn btn-outline btn-error btn-sm">Delete</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card mt-6 bg-base-100 shadow-sm">
+    <div class="card-body">
+      <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <div><dt class="text-sm text-base-content/70">Estimated completion time</dt><dd>{{ course.estimated_time_display }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Created by</dt><dd>{{ course.created_by.get_full_name|default:course.created_by.username }}</dd></div>
+        <div>
+          <dt class="text-sm text-base-content/70">External link</dt>
+          <dd>
+            {% if course.external_link %}
+              <a class="link link-primary break-all" href="{{ course.external_link }}" target="_blank" rel="noopener noreferrer">{{ course.external_link }}</a>
+            {% else %}—{% endif %}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-sm text-base-content/70">Course material</dt>
+          <dd>
+            {% if course.material %}
+              <a class="link link-primary" href="{% url 'training:course_material' course.pk %}">Download {{ course.material_filename }}</a>
+            {% else %}—{% endif %}
+          </dd>
+        </div>
+      </dl>
+      <h2 class="mt-4 font-semibold">Description</h2>
+      <p class="whitespace-pre-line">{{ course.description }}</p>
+    </div>
+  </div>
+{% endblock %}

@@ -136,6 +136,11 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "assets"]
 
 
+# Protected course materials: outside the public media folder, never given a
+# URL route. Files are served only through the signed-in download view.
+PROTECTED_MEDIA_ROOT = BASE_DIR / "protected_media"
+
+
 # Tailwind CSS + daisyUI (django-tailwind-cli, standalone program, no Node or npm)
 
 TAILWIND_CLI_USE_DAISY_UI = True
