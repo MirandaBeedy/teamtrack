@@ -104,6 +104,59 @@ EMPLOYEES = [
     },
 ]
 
+# Phase 2: enough extra people on Morgan Reyes's team (27 in all) to page the
+# 25-per-page directory, across several departments. Employee IDs continue
+# from TT-2004. Fields: username, first name, last name, job title,
+# department, hire date.
+# fmt: off
+_MORE_REYES_TEAM = [
+    ("bkim", "Blake", "Kim", "Support Specialist", "Customer Support", date(2022, 3, 14)),
+    ("dcarter", "Drew", "Carter", "Technical Support Analyst", "Technical Support", date(2021, 10, 4)),
+    ("eschmidt", "Emerson", "Schmidt", "Quality Analyst", "Quality Assurance", date(2023, 5, 22)),
+    ("fmorales", "Finley", "Morales", "Support Specialist", "Customer Support", date(2024, 7, 8)),
+    ("gpatel", "Gray", "Patel", "Training Coordinator", "Training", date(2020, 11, 16)),
+    ("hsato", "Harper", "Sato", "Technical Support Analyst", "Technical Support", date(2023, 2, 13)),
+    ("iwhitfield", "Indigo", "Whitfield", "Support Specialist", "Customer Support", date(2025, 1, 6)),
+    ("jmensah", "Jamie", "Mensah", "Escalations Specialist", "Customer Support", date(2021, 8, 23)),
+    ("kfarouk", "Kendall", "Farouk", "Quality Analyst", "Quality Assurance", date(2022, 6, 27)),
+    ("lbianchi", "Logan", "Bianchi", "Technical Support Analyst", "Technical Support", date(2024, 9, 30)),
+    ("mosei", "Marley", "Osei", "Support Specialist", "Customer Support", date(2023, 8, 14)),
+    ("nkowalski", "Noel", "Kowalski", "Training Coordinator", "Training", date(2022, 1, 10)),
+    ("oramos", "Oakley", "Ramos", "Support Specialist", "Customer Support", date(2025, 3, 17)),
+    ("pduarte", "Parker", "Duarte", "Escalations Specialist", "Customer Support", date(2020, 5, 11)),
+    ("qadeyemi", "Quincy", "Adeyemi", "Technical Support Analyst", "Technical Support", date(2021, 12, 6)),
+    ("rvoss", "Reese", "Voss", "Quality Analyst", "Quality Assurance", date(2024, 4, 15)),
+    ("sfitzgerald", "Sage", "Fitzgerald", "Support Specialist", "Customer Support", date(2022, 10, 24)),
+    ("tyamada", "Tatum", "Yamada", "Knowledge Base Editor", "Customer Support", date(2023, 11, 27)),
+    ("umarsh", "Umi", "Marsh", "Technical Support Analyst", "Technical Support", date(2025, 6, 2)),
+    ("vnovak", "Val", "Novak", "Support Specialist", "Customer Support", date(2021, 4, 19)),
+    ("wabara", "Wren", "Abara", "Training Coordinator", "Training", date(2024, 1, 22)),
+    ("xlindgren", "Xen", "Lindgren", "Support Specialist", "Customer Support", date(2023, 3, 6)),
+    ("ysantos", "Yael", "Santos", "Quality Analyst", "Quality Assurance", date(2022, 8, 15)),
+    ("zokoro", "Zion", "Okoro", "Technical Support Analyst", "Technical Support", date(2025, 8, 11)),
+]
+# fmt: on
+EMPLOYEES += [
+    {
+        "username": username,
+        "first_name": first_name,
+        "last_name": last_name,
+        "employee_id": f"TT-{2004 + index}",
+        "job_title": job_title,
+        "department": department,
+        "hire_date": hire_date,
+        "supervisor": "mreyes",
+    }
+    for index, (
+        username,
+        first_name,
+        last_name,
+        job_title,
+        department,
+        hire_date,
+    ) in enumerate(_MORE_REYES_TEAM)
+]
+
 
 class Command(BaseCommand):
     help = "Load fictional TeamTrack demo data. Safe to run more than once."

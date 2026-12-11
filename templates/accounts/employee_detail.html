@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}{{ employee.get_full_name|default:employee.username }} · TeamTrack{% endblock %}
+
+{% block content %}
+  {% with profile=employee.profile %}
+  {% if can_manage %}
+    <a href="{% url 'employees:list' %}" class="link link-hover text-sm">← My employees</a>
+  {% endif %}
+
+  <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-bold">
+        {% if employee == user %}My profile{% else %}{{ employee.get_full_name|default:employee.username }}{% endif %}
+      </h1>
+      <p class="mt-1 text-base-content/70">
+        {{ profile.job_title }}
+        {% if employee.is_active %}
+          <span class="badge badge-soft badge-success ml-2">Active</span>
+        {% else %}
+          <span class="badge badge-soft badge-neutral ml-2">Inactive</span>
+        {% endif %}
+      </p>
+    </div>
+    {% if can_manage %}
+      <div class="flex gap-2">
+        <a href="{% url 'employees:reset_password' employee.pk %}" class="btn btn-outline btn-warning btn-sm">Reset password</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card mt-6 bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title">Details</h2>
+      <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <div><dt class="text-sm text-base-content/70">Name</dt><dd>{{ employee.get_full_name|default:"—" }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Email</dt><dd>{{ employee.email|default:"—" }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Employee ID</dt><dd>{{ profile.employee_id }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Job title</dt><dd>{{ profile.job_title }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Department</dt><dd>{{ profile.department|default:"—" }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Hire date</dt><dd>{{ profile.hire_date|date:"F j, Y"|default:"—" }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Supervisor</dt><dd>{{ profile.supervisor.get_full_name|default:profile.supervisor.username|default:"—" }}</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div role="tablist" class="tabs tabs-border mt-8" aria-label="Development records">
+    {% for value, label in tabs %}
+      <a role="tab" href="?tab={{ value }}" class="tab {% if value == tab %}tab-active{% endif %}"
+         {% if value == tab %}aria-selected="true"{% else %}aria-selected="false"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  <section class="rounded-b-box bg-base-100 p-8 text-center shadow-sm" role="tabpanel" aria-label="{{ tab|capfirst }}">
+    {% if tab == "coaching" %}
+      <p>No coaching records yet.</p>
+      <p class="mt-1 text-sm text-base-content/70">
+        {% if can_manage %}Coaching and feedback you share with this employee will appear here.{% else %}Coaching and feedback your supervisor shares with you will appear here.{% endif %}
+      </p>
+    {% elif tab == "training" %}
+      <p>No training assignments yet.</p>
+      <p class="mt-1 text-sm text-base-content/70">
+        {% if can_manage %}Courses you assign to this employee will appear here.{% else %}Courses assigned to you will appear here.{% endif %}
+      </p>
+    {% elif tab == "goals" %}
+      <p>No development goals yet.</p>
+      <p class="mt-1 text-sm text-base-content/70">
+        {% if can_manage %}Goals you set for this employee will appear here.{% else %}Goals your supervisor sets for you will appear here.{% endif %}
+      </p>
+    {% else %}
+      <p>No uptraining sessions yet.</p>
+      <p class="mt-1 text-sm text-base-content/70">
+        {% if can_manage %}Sessions you schedule with this employee will appear here.{% else %}Sessions you're scheduled to attend will appear here.{% endif %}
+      </p>
+    {% endif %}
+  </section>
+  {% endwith %}
+{% endblock %}

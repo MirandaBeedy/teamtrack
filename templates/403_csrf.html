@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Page out of date · TeamTrack{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-lg">
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h1 class="card-title text-2xl">This page was out of date</h1>
+        <p>
+          For your security, TeamTrack didn't carry out that action. This usually
+          happens after signing in or out in another tab or window, or after going
+          back to an older page.
+        </p>
+        <div class="card-actions mt-4">
+          {% if was_sign_out and user.is_authenticated %}
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary">Sign out now</button>
+            </form>
+          {% endif %}
+          <a href="{% url 'dashboard:home' %}" class="btn {% if was_sign_out and user.is_authenticated %}btn-ghost{% else %}btn-primary{% endif %}">Go to TeamTrack</a>
+        </div>
+        <p class="mt-2 text-sm text-base-content/70">
+          If this keeps happening, please contact an administrator.
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

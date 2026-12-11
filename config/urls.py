@@ -4,5 +4,6 @@ from django.urls import include, path
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
+    path("employees/", include("accounts.employee_urls")),
     path("", include("dashboard.urls")),
 ]

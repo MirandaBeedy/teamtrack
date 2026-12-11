@@ -11,3 +11,31 @@
 @plugin "daisyui" {
   themes: corporate --default;
 }
+
+/*
+ * Readable warning text.
+ *
+ * The corporate theme's warning colour (a bright yellow) is meant as a fill.
+ * Used as text on white or on the pale soft-warning background it falls far
+ * below WCAG contrast. Wherever daisyUI draws warning-coloured *text*, use a
+ * dark amber instead. Yellow fills, borders and the solid warning button
+ * (black on yellow) are unchanged, so warnings still look like warnings.
+ *
+ * Hovered or pressed warning buttons keep daisyUI's black-on-yellow fill.
+ * Unlayered on purpose: unlayered rules take precedence over daisyUI's layers.
+ */
+:root {
+  --tt-warning-text: oklch(47.3% 0.137 46.2); /* Tailwind amber-800 */
+}
+
+.alert-warning:is(.alert-soft, .alert-outline, .alert-dash),
+.badge-warning:is(.badge-soft, .badge-outline, .badge-dash, .badge-ghost),
+.btn-warning:is(.btn-soft, .btn-outline, .btn-dash, .btn-ghost, .btn-link):not(
+    :hover,
+    :active,
+    .btn-active
+  ),
+.text-warning,
+.link-warning {
+  color: var(--tt-warning-text);
+}

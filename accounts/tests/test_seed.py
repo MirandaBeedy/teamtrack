@@ -115,3 +115,12 @@ def test_seed_creates_two_supervisors_with_separate_complete_teams():
         assert profile.department and profile.hire_date
         assert not profile.must_change_password
         assert user.check_password("TeamTrackDemo1!")
+
+
+@pytest.mark.django_db
+def test_seed_gives_one_team_enough_people_to_page_the_directory():
+    run_seed()
+
+    team = Profile.objects.filter(supervisor__username="mreyes")
+    assert team.count() > 25
+    assert team.values("department").distinct().count() >= 3

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Add employee · TeamTrack{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-xl">
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h1 class="card-title text-2xl">Add an employee to your team</h1>
+        <p class="text-sm text-base-content/70">
+          TeamTrack creates a temporary password and shows it to you once. The
+          employee must choose their own password the first time they sign in.
+        </p>
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-error alert-soft" role="alert">
+            {% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'employees:new' %}" novalidate>
+          {% csrf_token %}
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">Employee details</legend>
+            {% for field in form %}
+              <label class="label" for="{{ field.id_for_label }}">
+                {{ field.label }}{% if not field.field.required %} <span class="opacity-60">(optional)</span>{% endif %}
+              </label>
+              {{ field }}
+              {% for error in field.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
+              {% if field.help_text %}<p class="text-xs text-base-content/70">{{ field.help_text }}</p>{% endif %}
+            {% endfor %}
+          </fieldset>
+          <div class="mt-4 flex gap-2">
+            <button type="submit" class="btn btn-primary">Add employee</button>
+            <a href="{% url 'dashboard:home' %}" class="btn btn-ghost">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

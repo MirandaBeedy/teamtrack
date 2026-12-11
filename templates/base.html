@@ -19,6 +19,19 @@
           <a class="btn btn-ghost text-xl" href="{% if user.is_authenticated %}{% url 'dashboard:home' %}{% else %}{% url 'accounts:login' %}{% endif %}">
             TeamTrack
           </a>
+          {% if user.is_authenticated and user.profile.role %}
+            {% with view_name=request.resolver_match.view_name %}
+            <ul class="menu menu-horizontal gap-1 px-1" aria-label="Main">
+              <li><a href="{% url 'dashboard:home' %}" {% if view_name == "dashboard:home" %}class="menu-active" aria-current="page"{% endif %}>Dashboard</a></li>
+              {% if user.profile.role == "supervisor" %}
+                <li><a href="{% url 'employees:list' %}" {% if view_name == "employees:list" or view_name == "employees:detail" %}class="menu-active" aria-current="page"{% endif %}>Employees</a></li>
+                <li><a href="{% url 'employees:new' %}" {% if view_name == "employees:new" %}class="menu-active" aria-current="page"{% endif %}>Add employee</a></li>
+              {% else %}
+                <li><a href="{% url 'employees:detail' user.pk %}" {% if view_name == "employees:detail" %}class="menu-active" aria-current="page"{% endif %}>My profile</a></li>
+              {% endif %}
+            </ul>
+            {% endwith %}
+          {% endif %}
         </div>
         <div class="navbar-end gap-2">
           {% if user.is_authenticated %}
@@ -26,6 +39,7 @@
               {{ user.get_full_name|default:user.username }}
               {% if user.profile.role %}<span class="badge badge-soft badge-primary ml-1">{{ user.profile.get_role_display }}</span>{% endif %}
             </span>
+            <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost btn-sm">Change password</a>
             <form method="post" action="{% url 'accounts:logout' %}">
               {% csrf_token %}
               <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>

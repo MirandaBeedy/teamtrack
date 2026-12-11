@@ -48,6 +48,11 @@ All demo data is fictional. Every demo account uses the password
 | `alindqvist` | Avery Lindqvist  | Employee   | Priya Natarajan  |
 | `sdelgado`   | Sam Delgado      | Employee   | Priya Natarajan  |
 
+Morgan Reyes's team also has 24 more fictional employees (`bkim` through
+`zokoro`, employee IDs TT-2004 to TT-2027) across Customer Support, Technical
+Support, Quality Assurance and Training. That's 27 people, so the 25-per-page
+employee directory has a second page.
+
 `seed` is safe to run again. It creates only missing demo accounts and never
 changes, resets or deletes existing rows, including demo accounts you've
 edited. If a demo username or employee ID is already used by a different

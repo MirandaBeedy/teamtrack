@@ -7,11 +7,8 @@
     <div class="card bg-base-100 shadow-sm">
       <div class="card-body">
         <h1 class="card-title text-2xl">Access denied</h1>
-        <p>
-          You don't have access to this page. If you think you should, your
-          account may not be set up for TeamTrack yet.
-          Please contact an administrator.
-        </p>
+        <p>{{ exception|default:"You don't have access to this page." }}</p>
+        <p>If you think you should have access, please contact an administrator.</p>
       </div>
     </div>
   </div>

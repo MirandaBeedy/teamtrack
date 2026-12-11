@@ -4,6 +4,225 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-10: Phase 2, onboarding, passwords, scoping, directory and profile pages (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 2 of the approved plan: in-app onboarding with a one-time temporary password, the forced password change, supervisor password resets, the shared scoping helper, the employee directory, profile pages with four tabs, and seed employees for pagination. Use TDD for the three approved behaviors, then pass every gate.
+**Continues from** prompt 43 of the previous entry (same day, after `/clear`). The numbering continues so no prompt is logged twice.
+
+### Prompts (in order, verbatim)
+
+**44. Start Phase 2**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 2
+
+**45. Approve the TDD behaviors with two design corrections**
+
+> I approve all three proposed TDD behaviors, with two design corrections:
+>
+> 1. Do not store temporary passwords in the session, database, cookies, URLs or logs. Display the temporary password directly in the successful POST response, with no-store cache protection. Ensure refreshing or revisiting does not generate or reveal another password.
+>
+> 2. Employees may view their own profile and development records in a read-only capacity. They cannot access the employee directory or perform supervisor management actions. Preserve the 404 response for out-of-scope employee records and 403 for forbidden actions on in-scope records.
+>
+> Proceed with the first RED test for scoped employee access. Show me the test, explain what it proves and why it fails, and wait for my approval before implementing GREEN.
+
+**46. Approve RED for scoping and keep inactive employees in scope**
+
+> I approve the RED test and proposed shared visible_employees() scoping helper.
+>
+> Proceed with the minimal GREEN implementation.
+>
+> Ensure the helper supports access to inactive employees within the supervisor's own team for historical records and the directory's active-status filter.
+>
+> Preserve all previously passing tests. Show me the GREEN results and wait for my approval before proceeding to behavior 2.
+
+**47. Approve GREEN for scoping and start the password-change RED test**
+
+> I approve GREEN for behavior 1.
+>
+> Proceed with behavior 2, forced password change.
+>
+> Show me the RED test, explain what it proves and why it fails, and wait for my approval before implementing GREEN.
+>
+> Preserve all previously passing tests.
+
+**48. Approve RED for the password change and add five checks**
+
+> I approve the RED test and proposed GREEN implementation for behavior 2.
+>
+> Keep the separate logout guard test. Admin should not be exempt from the forced password-change requirement.
+>
+> Also verify that:
+> - An unsuccessful password change leaves must_change_password set.
+> - A successful password change invalidates the old password.
+> - Users without the flag can access the application normally.
+> - Users without a profile retain the existing Phase 1 access behavior.
+> - Both GET and POST requests to non-exempt application endpoints are blocked while the flag is set.
+>
+> Proceed with GREEN, preserve all previously passing tests, and show me the results before beginning behavior 3.
+
+**49. Approve GREEN for the password change and start the temporary-password RED tests**
+
+> I approve GREEN for behavior 2.
+>
+> Proceed with behavior 3: temporary password security and session invalidation.
+>
+> Ensure the RED tests cover employee creation, password reset, hashed password storage, one-time password display, prevention of duplicate POST submissions, existing session invalidation and supervisor ownership restrictions.
+>
+> Follow our previously approved design corrections regarding temporary password storage and the single-use reset token.
+>
+> Show me the RED tests, explain what they prove and why they fail, and wait for my approval before implementing GREEN.
+>
+> Preserve all previously passing tests.
+
+**50. Approve RED for temporary passwords with five conditions**
+
+> I approve the RED tests and proposed GREEN implementation for behavior 3.
+>
+> Ensure that:
+> - Temporary passwords are generated using secrets and satisfy Django's password validation requirements.
+> - Employee creation and password reset are atomic.
+> - The reset token is validated against the current password hash inside the same transaction as the reset to prevent concurrent token reuse.
+> - The temporary password is never persisted in plaintext.
+> - The normal service-level test confirms that failed profile validation leaves no orphaned User.
+>
+> Proceed with GREEN. Preserve all previously passing tests, show me the results, and wait for my approval before completing the remaining Phase 2 features.
+
+**51. Approve GREEN for temporary passwords and finish Phase 2**
+
+> I approve GREEN for behavior 3 and the proposed improvement to the 403 error message.
+>
+> Complete the remaining Phase 2 requirements according to the approved PRD and implementation plan, including:
+>
+> - Employee onboarding and form validation.
+> - Employee directory with search, sorting, department and active-status filters, and 25-per-page pagination.
+> - Preservation of query parameters during pagination and sorting.
+> - Employee profile details and the four development record tabs with appropriate empty states.
+> - Role-appropriate navigation and management controls.
+> - Additional fictional seed employees sufficient to verify pagination, while preserving existing development data and manual changes.
+>
+> Add normal implementation tests for the remaining acceptance criteria.
+>
+> Run the full test suite, Ruff formatting and linting checks, Django system checks, and migration checks.
+>
+> Report the results, any deviations from the approved plan, and how I can verify this phase manually in the browser.
+>
+> Do not commit, push or begin Phase 3 until I approve manual verification.
+
+**52. Approve the design decisions and seed the development database**
+
+> I approve the additional Phase 2 design decisions.
+>
+> Run the seed command to add the 24 new fictional employees to the development database. Preserve all existing accounts, passwords, records and manual changes, including Casey Brooks's edited job title.
+>
+> Confirm the seed results and that Morgan Reyes has 27 employees.
+>
+> Do not commit, push or begin Phase 3. I will complete manual browser verification first.
+
+**53. Manual verification results and two issues**
+
+> All 11 required Phase 2 manual browser checks passed:
+>
+> 1. Employee directory and pagination.
+> 2. Search by name, employee ID and job title, including cross-team search restrictions.
+> 3. Sorting, filtering and pagination parameter preservation.
+> 4. Employee profile details and all four tabs.
+> 5. Cross-supervisor direct URL access returned 404.
+> 6. Employee onboarding, required fields, duplicate validation and one-time temporary password display.
+> 7. Forced password change, invalid password validation and successful sign-in with the new password.
+> 8. Password reset, existing session invalidation and duplicate reset prevention.
+> 9. Employee read-only profile access and expected 403/404 responses.
+> 10. Supervisor transfer and immediate access changes. Jordan was transferred back to Morgan.
+> 11. Inactive employee filtering and historical profile access. Casey was reactivated.
+>
+> The optional admin password-change browser test was skipped because automated tests cover it.
+>
+> During manual verification, I identified two issues:
+>
+> - Warning messages use bright yellow lettering on a pale yellow background, making them difficult to read. Darken the lettering to an accessible dark amber or brown while preserving the warning appearance. Apply this consistently throughout the application.
+> - I received a CSRF token mismatch when signing out of Jamie Parker's account. I was able to continue testing afterward. Investigate whether there is an underlying application issue. Do not weaken or disable CSRF protection.
+>
+> Preserve the development database and manual changes. Jordan's password was reset during testing, and Jamie Parker was added as a test employee.
+>
+> Run all automated checks again after making corrections and report the results. Do not commit, push or begin Phase 3 yet.
+
+**54. Approve Phase 2 and request the session log**
+
+> Both browser rechecks passed:
+> - Warning text is now darker and readable.
+> - The stale-token CSRF scenario passed, and the recovery Sign out now button worked.
+>
+> I approve Phase 2 implementation and manual verification.
+>
+> Please append the complete Phase 2 session log to PROMPTS.md using its existing format. Include every prompt in order, corrections, decisions, test results, browser verification, and anything that went sideways.
+>
+> Show me the completed log entry for review. Do not commit, push, or begin Phase 3 until I approve the log.
+
+**55. Final review before committing**
+
+> Phase 2 manual verification is complete. The browser checks and automated tests have passed.
+>
+> Before committing:
+> 1. Review the Phase 2 changes against the PRD and implementation plan.
+> 2. Run the full test suite, Ruff formatting check, Ruff lint check, and Django system check.
+> 3. Inspect the complete Git diff for unintended changes, secrets, generated files, or development database files.
+> 4. Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including corrections. End the entry with a short summary of the outcome, deviations, follow-up questions, and anything that went sideways.
+> 5. Show me the session log summary, test results, and exact files that would be committed.
+>
+> Do not commit or push yet. Wait for my approval.
+
+### Summary
+
+**Outcome:**
+- Phase 2 is implemented and approved. The automated gates pass: 145 pytest tests, `ruff format --check`, `ruff check`, `manage.py check` (only the known `W002` warning), and `makemigrations --check` (no model changes). All 11 required manual browser checks passed, and both rechecks after the fixes passed.
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - scoped employee access through the shared `visible_employees()` helper: another supervisor's employee, a teammate, or a transferred employee's previous supervisor gets 404
+  - the forced password change: middleware redirects every GET and POST (admin included) except the change page and logout, and a successful change clears the flag and keeps the session
+  - temporary password security: shown once in the POST response with `no-store`, stored only as a hash, refresh-safe, a single-use reset token, existing sessions ended on reset, and ownership enforced (404 out of scope, 403 for an employee)
+- **Also built:**
+  - `accounts/services.py`: `generate_temporary_password()` (`secrets`, 14 characters, no look-alike characters, redrawn until Django's validators pass), and atomic `onboard_employee()` and `reset_password()`. The reset re-reads the employee and checks the token inside the same transaction as the write.
+  - `SupervisorRequiredMixin` and `require_supervisor()`, built on a new `check_access()` hook in `ProfileRequiredMixin`
+  - the directory at `/employees/`: multi-word search, sorting by name or hire date (unknown dates last), department and Active/Inactive/All filters, 25 per page, and query parameters kept by pagination and sort links
+  - the profile page with seven details, a status badge, four tabs with empty states worded for the viewer, and supervisor-only management actions
+  - role-aware navigation, dashboard shortcuts, a Change password link and a 403 page that gives the specific reason
+  - 24 more fictional seed employees: Morgan Reyes's team now has 27 across four departments, and the README is updated
+- **Development database:** seeding reported "24 created, 8 already present (left unchanged), 0 skipped due to conflicts". A field-by-field before-and-after comparison showed none of the 9 existing accounts changed, including Casey Brooks's edited job title. A backup was taken first.
+- **Fixes from manual verification:**
+  - **Warning text:** the theme's yellow was used as text (about 1.5:1 contrast). One rule in `tailwind/source.css` now draws warning text in dark amber (about 6.9:1) for every soft, outline and dashed alert, badge and button, while yellow fills, borders and the hover state stay unchanged.
+  - **CSRF:** a friendly `CSRF_FAILURE_VIEW` page now explains a stale page and offers a working "Sign out now" button. Requests are still refused with 403.
+- **Final review (prompt 55):** Claude checked every Phase 2 acceptance criterion against the code and tests. It added one test so that "a supervisor change in admin moves access" is tested end to end through the admin inline. It inspected the full diff: 35 files (13 modified, 22 new); the database, compiled CSS, Tailwind program, `.venv` and `__pycache__` are ignored; there are no secrets, debug code or real email addresses.
+
+**Where I deviated from or extended the recommendation:**
+- **Temporary password storage (prompt 45):** Claude proposed holding the password in the session until the confirmation page first rendered. I required that it never be stored in the session, database, cookies, URLs or logs, and be shown directly in the POST response with `no-store`. To stop a refresh from generating another password, Claude added a single-use reset token tied to the current password hash.
+- **Employees' own profile (prompt 45):** Claude proposed a 403 for an employee opening their own profile page. I required read-only access to their own profile, with 404 and 403 kept for everything else.
+- **Inactive employees (prompt 46):** I required the scoping helper to keep a supervisor's inactive employees in scope for history and the directory filter.
+- **Password change checks (prompt 48):** I kept the separate logout guard test, decided admin is not exempt, and added five checks: a failed change keeps the flag, a successful change invalidates the old password, unflagged users are unaffected, users without a profile keep Phase 1 behavior, and both GET and POST are blocked.
+- **Temporary password conditions (prompt 50):** I required `secrets` plus Django's password validators, atomic creation and reset, the token checked in the same transaction as the reset, no plain-text persistence, and a service test proving no orphaned `User`. Claude also ran a mutation check: removing the `atomic()` block made the rollback test fail.
+- **Approved as proposed (prompts 51 and 52):** the 403 page giving the specific reason, the directory defaulting to active employees, bad page numbers showing the nearest valid page, email required on the add form, and the seed table excluded from `ruff format`.
+- **Who seeds (prompt 52):** I had Claude seed the development database and confirm the results.
+- **Pre-commit review (prompt 55):** I asked for a final review, gate run and diff inspection before committing. The session log had already been written in prompt 54, so this prompt was added to the same entry instead of starting a new one.
+- **Manual testing changes (prompt 53):** I transferred Jordan Ellis away and back, deactivated and reactivated Casey Brooks, reset Jordan's password and added Jamie Parker as a test employee. I skipped the optional admin forced-password browser check because automated tests cover it.
+
+**Follow-up questions Claude raised:**
+- approval at every TDD checkpoint: the behavior list, then each RED and GREEN
+- how to show the password once, and whether employees could open their own profile page (both corrected in prompt 45)
+- whether to keep the logout guard as a separate test or fold it into the main one
+- whether admin should be exempt from the forced password change
+- whether Claude or I should seed the development database
+
+**What went sideways:**
+- **A test gap found in review.** Phase 1 tested that the admin inline saves a supervisor change, and Phase 2 tested that access follows a change saved through the model, but no single test connected the two as the acceptance criterion describes. The final review added it.
+- **Some RED cases passed on the scaffolding.** In behavior 1, the two cases targeting supervisors passed because the scaffold listed employees only. Behavior 2's logout guard and behavior 3's two invalid-token cases passed because nothing was blocked or changed yet. All were kept as guards and reported before approval.
+- **Windows encoding broke a file.** A Python edit wrote the en dashes in the sort labels using the Windows code page, which caused a `SyntaxError`. Claude rewrote the file as UTF-8.
+- **Ruff reformatted the seed table.** `ruff format` spread each of the 24 seed rows over seven lines. Claude restored one line per person inside `# fmt: off` / `# fmt: on`.
+- **A test matched too much.** A profile test checked that `/employees/` didn't appear on an employee's page, but it is a substring of their own `/employees/<pk>/` link. Claude changed it to match the exact `href`, a mechanical fix.
+- **Test timing varied.** The suite ran in about 16 seconds for most of the session, then about 6 seconds on the final run. Before Phase 2 it took about 3 seconds. No single test is slow.
+- **Warning text was hard to read.** I found that soft warning alerts drew bright yellow text on a pale yellow background, measured at about 1.5:1 contrast.
+- **A CSRF mismatch on sign-out.** Claude replayed every flow with strict CSRF checks and found no broken flow. The cause was a page rendered before a different sign-in in the same browser, because Django rotates the token at sign-in. Protection was left unchanged, and only the error page was improved.
+- **An outstanding warning.** `django_tailwind_cli.W002` still prints on every `manage.py` command, unsilenced on purpose, as in Phase 1.
+
+---
+
 ## 2026-12-10: Phase 1, walking skeleton (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

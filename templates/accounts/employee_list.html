@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Employees · TeamTrack{% endblock %}
+
+{% block content %}
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-3xl font-bold">My employees</h1>
+    <a href="{% url 'employees:new' %}" class="btn btn-primary">Add employee</a>
+  </div>
+
+  <form method="get" action="{% url 'employees:list' %}" class="card mt-6 bg-base-100 shadow-sm" role="search">
+    <div class="card-body grid gap-4 md:grid-cols-[2fr_1fr_1fr_1fr_auto] md:items-end">
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">Search</span>
+        <input type="search" name="q" value="{{ q }}" class="input w-full"
+               placeholder="Name, employee ID or job title" />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">Department</span>
+        <select name="department" class="select w-full">
+          <option value="">All departments</option>
+          {% for name in departments %}
+            <option value="{{ name }}" {% if name == department %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">Status</span>
+        <select name="status" class="select w-full">
+          {% for value, label in status_options %}
+            <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">Sort by</span>
+        <select name="sort" class="select w-full">
+          {% for value, label in sort_options %}
+            <option value="{{ value }}" {% if value == sort %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <a href="{% url 'employees:list' %}" class="btn btn-ghost">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <p class="mt-4 text-sm text-base-content/70" aria-live="polite">
+    {{ paginator.count }} employee{{ paginator.count|pluralize }}
+    {% if page_obj.has_other_pages %}· page {{ page_obj.number }} of {{ paginator.num_pages }}{% endif %}
+  </p>
+
+  {% if employees %}
+    <div class="mt-2 overflow-x-auto rounded-box bg-base-100 shadow-sm">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">
+              <a class="link link-hover" href="{% if sort == 'name' %}{% querystring sort='-name' page=None %}{% else %}{% querystring sort='name' page=None %}{% endif %}">
+                Name{% if sort == 'name' %} ▲{% elif sort == '-name' %} ▼{% endif %}
+              </a>
+            </th>
+            <th scope="col">Employee ID</th>
+            <th scope="col">Job title</th>
+            <th scope="col">Department</th>
+            <th scope="col">
+              <a class="link link-hover" href="{% if sort == 'hire_date' %}{% querystring sort='-hire_date' page=None %}{% else %}{% querystring sort='hire_date' page=None %}{% endif %}">
+                Hire date{% if sort == 'hire_date' %} ▲{% elif sort == '-hire_date' %} ▼{% endif %}
+              </a>
+            </th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for employee in employees %}
+            <tr>
+              <td><a class="link link-primary" href="{% url 'employees:detail' employee.pk %}">{{ employee.get_full_name|default:employee.username }}</a></td>
+              <td>{{ employee.profile.employee_id }}</td>
+              <td>{{ employee.profile.job_title }}</td>
+              <td>{{ employee.profile.department|default:"—" }}</td>
+              <td>{{ employee.profile.hire_date|date:"M j, Y"|default:"—" }}</td>
+              <td>
+                {% if employee.is_active %}
+                  <span class="badge badge-soft badge-success">Active</span>
+                {% else %}
+                  <span class="badge badge-soft badge-neutral">Inactive</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="mt-4 flex justify-center" aria-label="Pagination">
+        <div class="join">
+          {% if page_obj.has_previous %}
+            <a class="join-item btn" href="{% querystring page=page_obj.previous_page_number %}">« Previous</a>
+          {% else %}
+            <span class="join-item btn btn-disabled" aria-disabled="true">« Previous</span>
+          {% endif %}
+          <span class="join-item btn btn-active pointer-events-none" aria-current="page">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+          {% if page_obj.has_next %}
+            <a class="join-item btn" href="{% querystring page=page_obj.next_page_number %}">Next »</a>
+          {% else %}
+            <span class="join-item btn btn-disabled" aria-disabled="true">Next »</span>
+          {% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="mt-2 rounded-box bg-base-100 p-8 text-center shadow-sm">
+      {% if q or department or status != "active" %}
+        <p>No employees match these filters.</p>
+        <a href="{% url 'employees:list' %}" class="btn btn-ghost btn-sm mt-2">Clear filters</a>
+      {% else %}
+        <p>You have no active employees yet.</p>
+        <a href="{% url 'employees:new' %}" class="btn btn-primary btn-sm mt-2">Add your first employee</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}
