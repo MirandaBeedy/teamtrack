@@ -1,0 +1,32 @@
+{# Expects: goals from with_latest_percent(), show_employee (bool). #}
+<div class="overflow-x-auto">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Goal</th>
+        {% if show_employee %}<th>Employee</th>{% endif %}
+        <th>Target date</th>
+        <th>Status</th>
+        <th>Progress</th>
+        <th>Created by</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for goal in goals %}
+        <tr class="hover:bg-base-200 align-top">
+          <td><a href="{% url 'goals:detail' goal.pk %}" class="link link-primary">{{ goal.title }}</a></td>
+          {% if show_employee %}
+            <td>
+              <a href="{% url 'employees:detail' goal.employee_id %}?tab=goals" class="link link-hover">{{ goal.employee.get_full_name|default:goal.employee.username }}</a>
+              {% if not goal.employee.is_active %}<span class="badge badge-soft badge-neutral badge-sm ml-1">Inactive</span>{% endif %}
+            </td>
+          {% endif %}
+          <td class="whitespace-nowrap {% if goal.is_overdue %}font-semibold text-error{% endif %}">{{ goal.target_date|date:"M j, Y" }}</td>
+          <td class="whitespace-nowrap">{% include "goals/_status.html" %}</td>
+          <td>{% include "goals/_progress.html" %}</td>
+          <td>{{ goal.created_by.get_full_name|default:goal.created_by.username }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -13,6 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import DetailView, FormView, ListView
 
 from coaching.models import CoachingRecord
+from goals.models import Goal
 from training.models import TrainingAssignment
 
 from . import services
@@ -152,6 +153,16 @@ class EmployeeDetailView(ProfileRequiredMixin, DetailView):
                 .filter(employee=self.object)
                 .select_related("employee", "course", "assigned_by")
                 .order_by(F("completed_at").desc(nulls_first=True), "due_date", "pk")
+            )
+        elif tab == "goals":
+            # Same scoping as /goals/: active first by target date, then
+            # closed, most recent first.
+            context["goals"] = (
+                Goal.objects.visible_to(self.request.user)
+                .filter(employee=self.object)
+                .with_latest_percent()
+                .select_related("employee", "created_by")
+                .order_by(F("closed_at").desc(nulls_first=True), "target_date", "pk")
             )
         return super().get_context_data(
             tab=tab,

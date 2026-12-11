@@ -5,9 +5,10 @@ development goals and uptraining sessions, and employees see and act on their
 own records. Requirements are in `prd/teamtrack.md`, and the phase plan is in
 `plans/teamtrack.md`.
 
-**Status:** Phases 1–5 complete: sign-in and profiles; onboarding, passwords,
+**Status:** Phases 1–6 complete: sign-in and profiles; onboarding, passwords,
 the employee directory and profile pages; the coaching workflow; the training
-catalog with protected course materials; and training assignments.
+catalog with protected course materials; training assignments; and development
+goals with progress updates.
 
 ## Requirements
 
@@ -99,6 +100,28 @@ Assignments are matched by employee and course: if the employee already has
 any assignment of that course, the demo one is left alone, so a second run
 never completes or reopens anything.
 
+`seed` also adds 12 fictional development goals across both teams, each created
+by the employee's supervisor. Target dates are relative to the day the goal is
+first created:
+
+| Employee        | Goal                            | Target    | Seeded state              | Latest percent |
+|-----------------|---------------------------------|-----------|---------------------------|----------------|
+| Jordan Ellis    | Shorten call wrap-up time       | +30 days  | Active                    | 45% (then a text-only update) |
+| Jordan Ellis    | Lead a weekly team huddle       | −5 days   | Active (overdue)          | 60% (then a text-only update) |
+| Casey Brooks    | Mentor a new support specialist | +10 days  | Completed                 | 100%           |
+| Casey Brooks    | Learn basic reporting queries   | +6 days   | Active, no updates        | None           |
+| Taylor Nguyen   | Refresh ten help articles       | +45 days  | Active                    | 35% (lowered from 60%) |
+| Taylor Nguyen   | Redesign the article template   | +20 days  | Cancelled                 | 10%            |
+| Blake Kim       | Handle escalations independently | +60 days | Active                    | 0%             |
+| Riley Okafor    | Cut dock turnaround delays      | −8 days   | Active (overdue)          | 40%            |
+| Riley Okafor    | Run a dock safety walkthrough   | +4 days   | Completed                 | 100%           |
+| Avery Lindqvist | Reduce cycle count differences  | +21 days  | Active                    | 25% (then a text-only update) |
+| Avery Lindqvist | Document the receiving process  | +14 days  | Completed, then reopened  | 90%            |
+| Sam Delgado     | Plan the maintenance calendar   | +25 days  | Cancelled, no updates     | None           |
+
+Goals are matched by employee and title. An existing goal is left alone, so a
+second run never adds updates or changes a status.
+
 `seed` is safe to run again. It creates only missing demo data and never
 changes, resets or deletes existing rows, including demo accounts you've
 edited. If a demo username or employee ID is already used by a different
@@ -158,6 +181,51 @@ the summary line counts it as skipped.
   parameters: `status=open` (default), `overdue`, `completed` or `all`;
   `employee=<id>`; `course=<id>`; and `inactive=1` to include deactivated
   employees. The employee profile's Training tab shows the same scoped list.
+
+## Development goals
+
+- Supervisors create goals for their own active employees at `/goals/new/`, with
+  a title, description, optional success criteria and a target date of today or
+  later. There are no drafts: the employee sees a goal right away. Goals can't
+  be edited or deleted. To fix a mistake, cancel the goal and create a new one.
+- While a goal is Active, the employee and their current supervisor post
+  progress updates with a note, a whole percent from 0 to 100, or both. Updates
+  keep their author and time and can't be edited or deleted.
+- A goal's latest percent comes from the newest update that has one, even if
+  it's lower than an earlier one or zero. Text-only updates don't change it. It
+  is calculated, never stored. Reporting 100% doesn't complete the goal.
+- Only the employee's current supervisor can complete, cancel or reopen a goal.
+  An Active goal can become Completed or Cancelled, and either can be reopened
+  to Active. Any other change is refused. Completed and cancelled goals are
+  read-only until reopened. Reopening keeps the target date and the progress
+  history, so the goal may be overdue again.
+- "Overdue" means Active with a target date before today (Central time). It is
+  calculated, never stored.
+- After a transfer, the new supervisor manages the goal. Its creator and
+  progress history don't change.
+- Access: a goal outside your scope returns 404. A forbidden action in scope
+  returns 403: an employee creating a goal or changing its status, posting to a
+  closed goal, or an invalid status change. The status actions are POST only, so
+  opening one of their URLs directly returns 405.
+- `/goals/` lists goals in your scope, filtered by query parameters:
+  `status=active` (default), `overdue`, `completed`, `cancelled` or `all`;
+  `employee=<id>`; and `inactive=1` to include deactivated employees. The
+  employee profile's Goals tab shows the same scoped goals.
+
+- Navigation: "Goals" (supervisors) or "My goals" (employees) opens the goal
+  list. "New goal" on an employee's Goals tab preselects that employee.
+
+## Known limitations and deferred work
+
+- The navigation menu wraps to a second line on windows about 1280 px wide, and
+  to a third at about 1024 px. It stays usable. The cleanup is reserved for
+  Phase 10.
+- Uptraining sessions (Phase 7), the deactivation and transfer workflows
+  (Phase 8), the calendar (Phase 9) and the real dashboards (Phase 10) aren't
+  built yet. An administrator can already change an employee's supervisor in
+  admin, and access to the employee's records moves right away.
+- Django's system check prints the `django_tailwind_cli.W002` deprecation
+  warning on every `manage.py` command. See the setup compatibility checks below.
 
 Administrators sign in to `/admin/` with a superuser. A superuser without a
 TeamTrack profile can use admin but gets an "Access denied" page in the app.

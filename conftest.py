@@ -118,3 +118,29 @@ def make_assignment(employee, course, assigned_by, **fields):
     assignment.full_clean()
     assignment.save()
     return assignment
+
+
+def make_goal(employee, created_by, **fields):
+    """Create a validated goal directly, bypassing the services.
+
+    A completed or cancelled ``status`` also gets a closing time.
+    """
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from goals.models import Goal
+
+    values = {
+        "title": "Lead a team huddle",
+        "description": "Plan and run one weekly huddle.",
+        "target_date": timezone.localdate() + timedelta(days=30),
+        "status": Goal.Status.ACTIVE,
+        **fields,
+    }
+    if values["status"] != Goal.Status.ACTIVE:
+        values.setdefault("closed_at", timezone.now())
+    goal = Goal(employee=employee, created_by=created_by, **values)
+    goal.full_clean()
+    goal.save()
+    return goal

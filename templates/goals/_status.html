@@ -1,0 +1,9 @@
+{# Expects: goal. Status as text plus colour, never colour alone. #}
+{% if goal.status == "completed" %}
+  <span class="badge badge-soft badge-success">Completed</span>
+{% elif goal.status == "cancelled" %}
+  <span class="badge badge-soft badge-neutral">Cancelled</span>
+{% else %}
+  <span class="badge badge-soft badge-info">Active</span>
+  {% if goal.is_overdue %}<span class="badge badge-soft badge-error">Overdue</span>{% endif %}
+{% endif %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}{{ goal.title }} · TeamTrack{% endblock %}
+
+{% block content %}
+  {% if can_manage %}
+    <a href="{% url 'employees:detail' goal.employee_id %}?tab=goals" class="link link-hover text-sm">← {{ goal.employee.get_full_name|default:goal.employee.username }}'s goals</a>
+  {% else %}
+    <a href="{% url 'goals:list' %}" class="link link-hover text-sm">← My goals</a>
+  {% endif %}
+
+  <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-bold">{{ goal.title }}</h1>
+      <p class="mt-1 space-x-1">{% include "goals/_status.html" %}</p>
+    </div>
+    {% if can_manage %}
+      <div class="flex flex-wrap gap-2">
+        {% if goal.is_active %}
+          <form method="post" action="{% url 'goals:complete' goal.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Mark complete</button>
+          </form>
+          <form method="post" action="{% url 'goals:cancel' goal.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-error btn-sm">Cancel goal</button>
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'goals:reopen' goal.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-sm">Reopen goal</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card mt-6 bg-base-100 shadow-sm">
+    <div class="card-body">
+      <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <div><dt class="text-sm text-base-content/70">Employee</dt><dd>{{ goal.employee.get_full_name|default:goal.employee.username }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Created by</dt><dd>{{ goal.created_by.get_full_name|default:goal.created_by.username }}, {{ goal.created_at|date:"F j, Y" }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Target date</dt><dd {% if goal.is_overdue %}class="font-semibold text-error"{% endif %}>{{ goal.target_date|date:"F j, Y" }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Progress</dt><dd>{% include "goals/_progress.html" %}</dd></div>
+        {% if goal.closed_at %}
+          <div><dt class="text-sm text-base-content/70">{{ goal.get_status_display }}</dt><dd>{{ goal.closed_at|date:"F j, Y, g:i A" }} (Central)</dd></div>
+        {% endif %}
+      </dl>
+      <h2 class="mt-4 font-semibold">Description</h2>
+      <p class="whitespace-pre-line">{{ goal.description }}</p>
+      <h2 class="mt-4 font-semibold">Success criteria</h2>
+      <p class="whitespace-pre-line">{{ goal.success_criteria|default:"—" }}</p>
+    </div>
+  </div>
+
+  <div class="card mt-6 bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title">Progress updates</h2>
+      {% if goal.is_active %}
+        <form method="post" action="{% url 'goals:add_update' goal.pk %}" class="mb-4" novalidate>
+          {% csrf_token %}
+          {% include "goals/_update_fields.html" with form=update_form %}
+          <button type="submit" class="btn btn-primary btn-sm mt-2">Post update</button>
+        </form>
+      {% else %}
+        <div class="alert alert-soft mb-4" role="status">
+          <span>This goal is {{ goal.get_status_display|lower }}, so it's read-only until {% if can_manage %}you reopen it{% else %}your supervisor reopens it{% endif %}.</span>
+        </div>
+      {% endif %}
+      {% for update in updates %}
+        <div class="border-l-4 border-base-300 pl-4">
+          <p class="text-sm text-base-content/70">
+            {{ update.author.get_full_name|default:update.author.username }}, {{ update.created_at|date:"F j, Y, g:i A" }} (Central)
+            {% if update.percent is not None %}<span class="badge badge-soft badge-primary badge-sm ml-1">{{ update.percent }}%</span>{% endif %}
+          </p>
+          {% if update.text %}<p class="whitespace-pre-line">{{ update.text }}</p>{% endif %}
+        </div>
+      {% empty %}
+        <p class="text-base-content/70">No progress updates yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

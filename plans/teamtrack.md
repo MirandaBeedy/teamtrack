@@ -344,6 +344,9 @@ The placeholder dashboards become real.
 
 Every count links to the matching filtered list using the same scoping (session counts link to the plain `/sessions/` list), and deactivated employees are excluded throughout. The `seed` command is finished so every workflow can be demonstrated. The README documents setup, the demo accounts and how to run the gates.
 
+- **Navigation and responsive layout:** deferred from Phase 6. With the Goals link added, the top navigation wraps to two lines at about 1280 px wide and three at about 1024 px. Rework the navigation and page layouts so they fit cleanly at desktop, tablet and phone widths.
+- **Demo-readiness review:** deferred from Phase 6. Review manually created test data and placeholder content in the development database, such as the placeholder progress notes on goal #13 from Phase 6 browser testing, and decide with the user what to keep, restore from backup or replace before any demonstration. Nothing is deleted or changed without the user's approval.
+
 ### Acceptance criteria
 
 - [ ] Needs Attention lists every category in the PRD. An ended, non-cancelled session appears only while at least one attendee is Pending. Cancelled sessions never appear. Tested.
@@ -355,6 +358,8 @@ Every count links to the matching filtered list using the same scoping (session 
 - [ ] `seed` is complete. It has at least two supervisors with separate teams and several employees, and covers every coaching state, assignment state, goal state and session type: individual, group, busy day, cancelled, past and future. It also includes the deactivated employee. It is idempotent, never overwrites existing data and validates every record.
 - [ ] The README documents setup (uv and the Tailwind build), running the `seed` command, the fictional demo accounts and their passwords, and the test, format and lint commands.
 - [ ] A final pass confirms every PRD test-coverage item exists in the suite.
+- [ ] The navigation no longer wraps awkwardly, and every page stays usable at desktop (1280 px and 1024 px), tablet and phone widths. Checked in the browser.
+- [ ] A demo-readiness review lists manually created test data and placeholder content in the development database, and the user approves what is kept, restored or replaced before it changes.
 - [ ] All four gates pass.
 
 ---

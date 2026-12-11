@@ -4,6 +4,226 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-11: Phase 6, development goals and progress updates (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 6 of the approved plan: supervisor-created development goals, append-only progress updates from the employee and their supervisor, the calculated latest percent and overdue status, supervisor-only completing, cancelling and reopening, the filtered goal list, the profile's Goals tab and seed goals. Use TDD for the three approved behaviors, then pass every gate.
+**Continues from** prompt 77 of the previous entry (same day, after `/clear`). The numbering continues so no prompt is logged twice. Prompt 78 ended the Phase 5 session after its entry was written.
+
+### Prompts (in order, verbatim)
+
+**78. Approve the Phase 5 commit and push (carried over from the previous session)**
+
+> Approved. Update the outdated comment in training/tests/test_catalog.py to reflect that the Phase 5 assignment workflows are now implemented. Change only the comment, not the test behavior.
+>
+> Leave the known W002 warning and SQLite-specific duplicate conflict handling unchanged.
+>
+> Run the final regression and Ruff checks after the comment update. If all checks pass, commit all intended Phase 5 files using your proposed commit message and push to origin/main.
+>
+> Confirm:
+> - Final automated test count.
+> - Commit hash.
+> - Successful push to GitHub.
+> - Local and remote main branches are synchronized.
+> - Working tree is clean.
+> - No local database, protected uploaded materials, secrets, temporary files, or generated assets were committed.
+>
+> Do not begin Phase 6 yet.
+
+**79. Start Phase 6**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 6
+
+**80. Approve the TDD behaviors and design, add clarifications and start the first RED test**
+
+> Approved. Proceed with all three proposed TDD behaviors and the proposed Phase 6 design choices.
+>
+> Additional implementation clarifications:
+>
+> - Progress updates are append-only and preserve their original author and timestamp.
+> - Both the employee and their current supervisor may submit progress updates on active goals within their authorized scope.
+> - A progress update must contain a valid percentage, a nonblank note, or both. Zero percent is a valid reported percentage.
+> - A newer text-only update must not erase the latest reported percentage.
+> - Reporting 100% does not automatically complete a goal.
+> - Goal management authority follows the employee's current supervisor after a transfer, while original authorship and progress history remain unchanged.
+> - Complete, cancel and reopen actions must be POST-only, with server-side authorization and state-transition validation.
+> - Use the established transaction and validation patterns from previous phases.
+> - Preserve existing development database records and manual testing changes. Do not reset or flush the database.
+> - Keep seed data fictional and idempotent.
+>
+> Continue following the PRD and implementation plan without expanding the feature scope.
+>
+> For the next PROMPTS.md update, also capture the final Phase 5 approval and successful commit/push, which were not included in the previous session log.
+>
+> Proceed with TDD Behavior 1 only. Show the failing test and RED result before implementing the behavior. Wait for my approval before moving to GREEN.
+
+**81. Approve RED for updates on active goals and start behavior 2**
+
+> Approved. Proceed with GREEN for TDD Behavior 1.
+>
+> Ensure that:
+>
+> - Both the employee and their current supervisor can post valid progress updates to Active goals.
+> - Completed and Cancelled goals reject progress update GET and POST requests with 403.
+> - Rejected requests create no progress records and leave existing goal information and progress history unchanged.
+> - The service re-reads and validates the goal's current status inside the transaction to prevent stale-form submissions.
+> - Authorization and team-scoped visibility remain enforced.
+> - Existing tests continue to pass.
+>
+> Run the Behavior 1 tests and the full regression suite. Once Behavior 1 is GREEN, proceed to the RED test for Behavior 2 only.
+>
+> Show me the Behavior 1 GREEN results and Behavior 2 RED results, then stop for approval before implementing Behavior 2.
+
+**82. Approve RED for supervisor-only status changes and start behavior 3**
+
+> Approved. Proceed with GREEN for TDD Behavior 2.
+>
+> Ensure that:
+>
+> - Only the employee's current supervisor can complete, cancel or reopen their goals.
+> - Employees receive 403 for all status-changing POST requests, with no changes to the goal or progress history.
+> - Out-of-scope users receive 404.
+> - Status-changing actions remain POST-only, with GET returning 405 for authorized supervisors.
+> - Invalid status transitions are rejected with 403 and leave existing records unchanged.
+> - Authorization and state-transition checks occur inside the service transaction using current database information.
+> - Completing or cancelling a goal sets closed_at.
+> - Reopening clears closed_at while preserving the original target date, creator, goal details and all progress history.
+> - Reopened goals with past target dates are correctly considered overdue.
+> - After an employee transfer, management authority follows the current supervisor without changing original authorship or progress history.
+>
+> Run the Behavior 2 tests and the full regression suite.
+>
+> Once Behavior 2 is GREEN, proceed to the RED test for Behavior 3 only, covering the latest reported percentage, newer lower percentages, and text-only updates preserving the latest reported percentage.
+>
+> Show me the Behavior 2 GREEN results and Behavior 3 RED results, then stop for approval before implementing Behavior 3.
+
+**83. Approve RED for the latest percent and finish Phase 6**
+
+> Approved. Proceed with GREEN for TDD Behavior 3.
+>
+> Ensure that:
+>
+> - Latest progress is calculated from the most recent update containing a non-null percentage, rather than the highest percentage or simply the newest update.
+> - Zero percent remains a valid reported percentage.
+> - Newer lower percentages replace older higher percentages.
+> - Text-only updates do not erase previously reported percentages.
+> - Goals without any reported percentage display an appropriate empty state.
+> - Update ordering is deterministic, including when timestamps are identical.
+> - The latest percentage is calculated rather than stored separately.
+> - The goal list, employee profile Goals tab and goal detail page display consistent progress information.
+> - Query optimization avoids unnecessary per-goal database queries.
+> - All original progress updates, authors and timestamps remain unchanged.
+>
+> Run the Behavior 3 tests and the full regression suite.
+>
+> Once all three TDD behaviors are GREEN, proceed with the remaining Phase 6 implementation according to the approved PRD, implementation plan and design decisions.
+>
+> Complete the new-goal form, goal list and filters, employee profile Goals tab, goal detail page, progress history, status actions, navigation, fictional idempotent seed data and remaining automated tests.
+>
+> Verify the percentage range, required target date, meaningful progress update validation, append-only history, role-based permissions, employee transfers, overdue calculations and all valid and invalid status transitions.
+>
+> Back up the development database before applying migrations and seeding. Preserve all existing records and previous manual browser testing changes. Do not reset or flush the database.
+>
+> Run the full regression suite, Ruff formatting and lint checks, Django system checks, migration consistency checks and rebuild the Tailwind CSS.
+>
+> Provide a complete Phase 6 implementation report and detailed manual browser verification checklist grouped by login account, including demo credentials, exact URLs, sample input values, expected results and intentional 403/404/405 responses.
+>
+> Do not commit, push or begin Phase 7. Stop for manual browser verification.
+
+**84. Approve Phase 6 and request the session log, README and final review**
+
+> All 26 required Phase 6 manual browser verification tests passed. I approve the Phase 6 implementation and browser verification results.
+>
+> Manual verification results:
+>
+> 1. Morgan's default active goals list, navigation, overdue indicators and team scoping passed.
+> 2. All goal status filters passed.
+> 3. Latest percentage calculations, including lower percentages, zero, text-only updates and no reported percentage, passed.
+> 4. Employee profile Goals tab and preselected employee creation form passed.
+> 5. Required field validation passed.
+> 6. Past target date was rejected and no goal was created.
+> 7. Successfully created Goal #13 for Casey Brooks, titled "Present at the team meeting," with today's target date of December 11, 2026, and blank optional success criteria.
+> 8. Casey's employee goal visibility and restricted creation permissions passed.
+> 9. Casey successfully posted "Outline drafted." with 60% progress.
+> 10. Casey successfully posted "Starting over." with 25% progress, correctly replacing the displayed 60%.
+> 11. Casey successfully posted "Booked the room." without a percentage, preserving 25% progress.
+> 12. Casey successfully posted a percentage-only update of 0%. An initial incorrect manual entry was corrected, and the test passed without application changes.
+> 13. All four invalid submissions were rejected: both fields blank, 101%, -1%, and 12.5%.
+> 14. Casey successfully reported 100% progress without automatically completing the goal.
+> 15. Progress history ordering, author attribution, timestamps and immutability passed.
+> 16. Employee direct URL restrictions returned the expected 403, 404 and 405 responses.
+> 17. Casey's crafted POST request to complete Goal #4 returned 403 Forbidden.
+> 18. Morgan successfully posted "Great work." without a percentage. Casey's five previous updates were preserved, progress remained 100%, and the goal remained active.
+> 19. Morgan successfully completed Goal #13. Submission from a previously opened progress form was rejected with 403, preserving the existing history.
+> 20. An attempted cancellation from a stale active goal page after completion returned 403.
+> 21. Reopening the completed goal preserved its original details and progress history.
+> 22. Cancelling and reopening the goal passed. Goal #13 was left active with all six valid progress updates preserved.
+> 23. Morgan's cross-team goal access and direct GET cancellation restrictions returned the expected 404 and 405 responses.
+> 24. Priya's all-status goal list displayed only her team's five goals.
+> 25. Avery's latest reported percentage remained 25% despite a newer text-only update.
+> 26. Priya's attempts to access Casey's goal and employee profile returned 404, while authorized team access remained functional.
+>
+> The optional manual employee transfer test is deferred to Phase 8, where employee transfers will be explicitly implemented and verified. Retain the existing automated transfer-related coverage.
+>
+> Please finalize Phase 6:
+>
+> - Update PROMPTS.md with all Phase 6 prompts verbatim, in the established newest-first format, including approvals, TDD RED/GREEN evidence, implementation decisions, and these manual browser verification results.
+> - Capture the previous Phase 5 final approval and successful commit/push confirmation if they have not already been documented.
+> - Update README.md to accurately describe Phase 6 functionality, goal workflows, demo data, permissions, validation, progress calculations and status transitions.
+> - Document any known limitations and deferred work accurately, including navigation wrapping reserved for Phase 10.
+> - Run the complete automated test suite, Ruff formatting and lint checks, Django system checks, migration consistency checks and migration status verification.
+> - Review git status and the complete Phase 6 diff for unintended changes, secrets, temporary files, database files, database backups, protected media, generated assets and unrelated modifications.
+> - Preserve the existing development database and all manual verification data. Do not reset or flush the database.
+> - Provide a final Phase 6 report with test counts, verification results, documentation changes, changed and new files, known limitations and the proposed commit message.
+>
+> Stop and wait for my explicit approval before committing or pushing. Do not begin Phase 7.
+
+### Summary
+
+**Phase 5 close-out (prompt 78):** this approval came after the Phase 5 entry was written, so it's recorded here and that entry is left unchanged. Claude updated only the outdated comment in `training/tests/test_catalog.py`, reran the checks (345 tests passed, Ruff clean), committed 28 files as `0b36c09` ("Implement Phase 5: training assignments, completion, reopening and overdue status") and pushed to `origin/main` (`79fb676..0b36c09`). Local and remote `main` were in sync and the working tree was clean.
+
+**Outcome:**
+- Phase 6 is implemented and approved. The automated gates pass: 454 pytest tests (345 at the end of Phase 5, so 109 are new, all in `goals/tests/`), `ruff check`, `ruff format --check`, `manage.py check` (only the known `W002` warning), `makemigrations --check` (no changes) and `migrate --check` (everything applied).
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - **Progress only while a goal is Active.** RED: 4 failed and 2 passed, on `assert 302 == 403`. The Active cases already passed, so only the rule was missing. GREEN: `services.add_update` re-reads the goal inside its transaction and raises `GoalActionRefused` (403) unless it's Active. The page makes the same check on GET and POST. The full suite then had 358 passing tests.
+  - **Only the current supervisor changes a goal's status.** RED: 4 failed on `assert 302 == 403`, because an employee could complete, cancel and reopen their own goal. GREEN: the view looks the goal up in scope (404), then requires a supervisor (403), and the service checks the current supervisor and the current status again inside the transaction. 385 tests passed.
+  - **A goal shows its latest reported percent.** RED: 3 failed and 3 passed. The scaffolding read the newest update whatever it held, so a text-only update erased the percent. The lower-value and zero cases already passed and stay as guards against wrong fixes. GREEN: `GoalQuerySet.with_latest_percent()` adds the percent of the newest update that has one, with ties broken by primary key, as a subquery. 391 tests passed.
+- **Also built:**
+  - **Models:** `Goal` and `GoalUpdate` in `goals/migrations/0001_initial.py`. Database checks keep the percent between 0 and 100 and make `closed_at` match the status. An update needs a note, a percent or both.
+  - **Services:** create (only for the supervisor's own active employees), add an update, complete, cancel and reopen.
+  - **Pages:** the goal list with `status`, `employee` and `inactive` filters, the new-goal form, the goal page with its progress history and status actions, the employee profile's Goals tab, and the "Goals" or "My goals" navigation link.
+  - **Seed:** 12 fictional goals with 17 updates across both teams (`goals/demo.py`), matched by employee and title and never changed on later runs.
+- **Normal tests** cover required fields, the target date, crafted employees, every invalid status change, GET returning 405, 404 and 403 access, stale copies, transfers, the percent range in validation and the database, append-only history, the list filters and paging, matching progress on all three pages, a constant number of queries, and the seed.
+- **Development database:** backed up first to `teamtrack-backups/`, next to the repository and outside git. Then the migration was applied and the seed ran ("Development goals: 12 created"). A table-by-table comparison showed every existing app table unchanged, and a second seed run changed nothing. Nothing was reset or flushed.
+
+**Browser verification:** I reported that all 26 required checks passed (prompt 84). No application code changed as a result.
+- **Goal #13 test data.** The stored history isn't worded the way the results describe. It has nine updates, seven from Casey and two from Morgan, with placeholder text as notes instead of the sample wording. The percents were reported in the tested order (60, 25, 0, 100), the text-only updates kept the percent, and the goal is Active at 100%, so the data agrees with the verified behavior. The extra updates are still there because updates can't be deleted. Nothing was cleaned up.
+- **The employee transfer check** was optional and I deferred it to Phase 8. Transfers of goals are covered by the automated tests.
+
+**Design decisions (within the PRD):**
+- **Target date:** the new-goal form refuses past dates and accepts today. Reopening keeps the original date, so a goal can come back overdue. The service accepts past dates so that the seed can create overdue goals.
+- **No editing or deleting goals,** because the PRD and plan define no routes for it. The supervisor cancels a goal and creates a new one.
+- **Status changes:** Active to Completed or Cancelled, and either back to Active. Anything else returns 403. Reporting 100% doesn't complete a goal.
+- **`closed_at`** is set on completing or cancelling and cleared on reopening.
+- **The goal list** shows active goals by default and hides deactivated employees unless `inactive=1` is set, like the training list.
+
+**Where I deviated from or extended the recommendation:**
+- **Prompt 80:** I required that an update hold a percent, a nonblank note or both, with zero as a valid percent, and that authority follow the current supervisor after a transfer.
+- **Prompts 81 and 82:** I required the status and authorization checks to run inside the service transaction on current data. Claude applied the same check to posting progress, so a supervisor who loses the employee mid-request can't add an update.
+- **Prompt 83:** I required a deterministic order for identical timestamps, the same progress on every page, and no extra query per goal. Each has a test.
+
+**What went sideways:**
+- **Shell problems.** One command with many files was too long for the Windows shell and didn't run. While resending it in pieces, a leftover directory change made one step fail. Both were rerun from the project root, with no effect on the code.
+- **Three failures in newly written tests** were mistakes in the tests (a repeated argument name and an escaped apostrophe), not in the application.
+
+**Known limitations and deferred work:**
+- The navigation menu wraps to two lines at about 1280 px wide and three at about 1024 px. It stays usable. I reserved the cleanup for Phase 10.
+- Employee transfers get their full workflow and manual verification in Phase 8.
+- Dashboards don't show goals until Phase 10. The goal list already supports the filters they'll link to.
+- `django_tailwind_cli.W002` still prints on every `manage.py` command, unsilenced on purpose, as in earlier phases.
+
+---
+
 ## 2026-12-11: Phase 5, training assignments, completion, reopening and overdue status (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

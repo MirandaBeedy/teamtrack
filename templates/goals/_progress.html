@@ -1,0 +1,7 @@
+{# Expects: goal from with_latest_percent(). Zero is a reported percent. #}
+{% if goal.latest_percent is None %}
+  <span class="text-base-content/70">No percent reported yet</span>
+{% else %}
+  <span class="whitespace-nowrap">Latest progress: {{ goal.latest_percent }}%</span>
+  <progress class="progress progress-primary block w-full max-w-40" value="{{ goal.latest_percent }}" max="100" aria-hidden="true"></progress>
+{% endif %}
