@@ -5,9 +5,9 @@ development goals and uptraining sessions, and employees see and act on their
 own records. Requirements are in `prd/teamtrack.md`, and the phase plan is in
 `plans/teamtrack.md`.
 
-**Status:** Phases 1–4 complete: sign-in and profiles; onboarding, passwords,
-the employee directory and profile pages; the coaching workflow; and the
-training catalog with protected course materials.
+**Status:** Phases 1–5 complete: sign-in and profiles; onboarding, passwords,
+the employee directory and profile pages; the coaching workflow; the training
+catalog with protected course materials; and training assignments.
 
 ## Requirements
 
@@ -75,6 +75,30 @@ to the day they're first created.
 The links point to `example.com`, and the material files are small fictional
 documents.
 
+`seed` also adds 13 fictional training assignments across both teams, each
+assigned by the employee's supervisor. Due dates are relative to the day the
+assignment is first created, so "−4 days" means overdue by four days:
+
+| Employee        | Course                      | Due       | Seeded state                 |
+|-----------------|-----------------------------|-----------|------------------------------|
+| Jordan Ellis    | De-escalation Basics        | +10 days  | Open                         |
+| Jordan Ellis    | Writing Clear Ticket Notes  | −4 days   | Open (overdue)               |
+| Casey Brooks    | De-escalation Basics        | +5 days   | Completed, with a note       |
+| Casey Brooks    | Knowledge Base Style Guide  | +6 days   | Completed, then reopened     |
+| Taylor Nguyen   | Knowledge Base Style Guide  | −10 days  | Open (overdue)               |
+| Taylor Nguyen   | Writing Clear Ticket Notes  | +3 days   | Open (due this week)         |
+| Blake Kim       | De-escalation Basics        | +20 days  | Open                         |
+| Riley Okafor    | Forklift Safety Refresher   | −6 days   | Open (overdue)               |
+| Riley Okafor    | Work Order Documentation    | +2 days   | Completed, no note           |
+| Avery Lindqvist | Cycle Counting Fundamentals | +7 days   | Open                         |
+| Avery Lindqvist | Forklift Safety Refresher   | −3 days   | Completed, then reopened (overdue) |
+| Sam Delgado     | Work Order Documentation    | +2 days   | Open                         |
+| Sam Delgado     | De-escalation Basics        | +14 days  | Open (a course from Morgan Reyes's catalog, since the catalog is shared) |
+
+Assignments are matched by employee and course: if the employee already has
+any assignment of that course, the demo one is left alone, so a second run
+never completes or reopens anything.
+
 `seed` is safe to run again. It creates only missing demo data and never
 changes, resets or deletes existing rows, including demo accounts you've
 edited. If a demo username or employee ID is already used by a different
@@ -101,6 +125,39 @@ the summary line counts it as skipped.
   name. A replaced or removed material file, and the file of a deleted course,
   is deleted only after the database change is saved.
 - Tests store uploads in a temporary folder, never in `protected_media/`.
+
+## Training assignments
+
+- Supervisors assign a course to several of their own active employees at
+  once at `/training/assign/`, with a required due date of today or later.
+  Anyone who already has an active (incomplete) assignment of the course is
+  skipped, and the confirmation names who was assigned and who was skipped.
+  If any chosen employee isn't an active member of the supervisor's team, the
+  whole request is refused and nothing is assigned.
+- A database rule allows only one active assignment of a course per employee.
+  Completing an assignment frees the course to be assigned again.
+- Only the assigned employee can mark an assignment complete, with an optional
+  note. The completion time and note can't be changed afterwards.
+- Only the employee's current supervisor can reopen a completed assignment.
+  Reopening clears the completion time and note and keeps everything else.
+  A reopen that would make a second active assignment is refused with a
+  message.
+- "Overdue" means open with a due date before today (Central time). It is
+  calculated, never stored, and labeled with text as well as colour.
+- Access: an assignment outside your scope (another supervisor's team, or
+  another employee's assignment) returns 404. A forbidden action in scope
+  returns 403: an employee assigning or reopening, a supervisor completing,
+  completing twice, or reopening an open assignment. Reopen and complete
+  change data only through POST.
+- Navigation: "Training catalog" opens the shared catalog. "Assignments"
+  (supervisors) or "My training" (employees) opens the assignment list.
+  Supervisors can also assign from a course's page (Assign) and from an
+  employee's Training tab (Assign training), which preselect the course or
+  employee.
+- `/training/assignments/` lists assignments in your scope, filtered by query
+  parameters: `status=open` (default), `overdue`, `completed` or `all`;
+  `employee=<id>`; `course=<id>`; and `inactive=1` to include deactivated
+  employees. The employee profile's Training tab shows the same scoped list.
 
 Administrators sign in to `/admin/` with a superuser. A superuser without a
 TeamTrack profile can use admin but gets an "Access denied" page in the app.

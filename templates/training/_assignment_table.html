@@ -1,0 +1,50 @@
+{# Expects: assignments, show_employee (bool), can_manage (bool), user. #}
+<div class="overflow-x-auto">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Course</th>
+        {% if show_employee %}<th>Employee</th>{% endif %}
+        <th>Due</th>
+        <th>Status</th>
+        <th>Completed</th>
+        <th>Assigned by</th>
+        <th><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for assignment in assignments %}
+        <tr class="hover:bg-base-200 align-top">
+          <td>
+            <a href="{% url 'training:course_detail' assignment.course_id %}" class="link link-primary">{{ assignment.course.title }}</a>
+          </td>
+          {% if show_employee %}
+            <td>
+              <a href="{% url 'employees:detail' assignment.employee_id %}?tab=training" class="link link-hover">{{ assignment.employee.get_full_name|default:assignment.employee.username }}</a>
+              {% if not assignment.employee.is_active %}<span class="badge badge-soft badge-neutral badge-sm ml-1">Inactive</span>{% endif %}
+            </td>
+          {% endif %}
+          <td class="whitespace-nowrap {% if assignment.is_overdue %}font-semibold text-error{% endif %}">{{ assignment.due_date|date:"M j, Y" }}</td>
+          <td>{% include "training/_assignment_status.html" %}</td>
+          <td>
+            {% if assignment.is_complete %}
+              <span class="whitespace-nowrap">{{ assignment.completed_at|date:"M j, Y g:i A" }}</span>
+              {% if assignment.completion_note %}<p class="mt-1 max-w-xs whitespace-pre-line text-sm text-base-content/70">{{ assignment.completion_note }}</p>{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td>{{ assignment.assigned_by.get_full_name|default:assignment.assigned_by.username }}</td>
+          <td class="text-right">
+            {% if can_manage and assignment.is_complete %}
+              <form method="post" action="{% url 'training:assignment_reopen' assignment.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-xs">Reopen</button>
+              </form>
+            {% elif not can_manage and not assignment.is_complete and assignment.employee_id == user.pk %}
+              <a href="{% url 'training:assignment_complete' assignment.pk %}" class="btn btn-primary btn-xs">Mark complete</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

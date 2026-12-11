@@ -101,3 +101,20 @@ def other_supervisor(db):
 @pytest.fixture
 def employee(supervisor):
     return make_user("emp-alpha", Profile.Role.EMPLOYEE, supervisor=supervisor)
+
+
+def make_assignment(employee, course, assigned_by, **fields):
+    """Create a validated training assignment directly, bypassing the services."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from training.models import TrainingAssignment
+
+    values = {"due_date": timezone.localdate() + timedelta(days=14), **fields}
+    assignment = TrainingAssignment(
+        employee=employee, course=course, assigned_by=assigned_by, **values
+    )
+    assignment.full_clean()
+    assignment.save()
+    return assignment

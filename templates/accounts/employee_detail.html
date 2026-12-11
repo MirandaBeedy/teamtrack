@@ -69,10 +69,21 @@
         </p>
       {% endif %}
     {% elif tab == "training" %}
-      <p>No training assignments yet.</p>
-      <p class="mt-1 text-sm text-base-content/70">
-        {% if can_manage %}Courses you assign to this employee will appear here.{% else %}Courses assigned to you will appear here.{% endif %}
-      </p>
+      {% if can_manage and employee.is_active %}
+        <div class="mb-4 text-right">
+          <a href="{% url 'training:assign' %}?employee={{ employee.pk }}" class="btn btn-primary btn-sm">Assign training</a>
+        </div>
+      {% endif %}
+      {% if training_assignments %}
+        <div class="text-left">
+          {% include "training/_assignment_table.html" with assignments=training_assignments show_employee=False %}
+        </div>
+      {% else %}
+        <p>No training assignments yet.</p>
+        <p class="mt-1 text-sm text-base-content/70">
+          {% if can_manage %}Courses you assign to this employee will appear here.{% else %}Courses assigned to you will appear here.{% endif %}
+        </p>
+      {% endif %}
     {% elif tab == "goals" %}
       <p>No development goals yet.</p>
       <p class="mt-1 text-sm text-base-content/70">

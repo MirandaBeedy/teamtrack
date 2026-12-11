@@ -19,4 +19,16 @@ urlpatterns = [
         views.CourseMaterialDownloadView.as_view(),
         name="course_material",
     ),
+    path("assign/", views.AssignCourseView.as_view(), name="assign"),
+    path("assignments/", views.AssignmentListView.as_view(), name="assignment_list"),
+    path(
+        "assignments/<int:pk>/complete/",
+        views.AssignmentCompleteView.as_view(),
+        name="assignment_complete",
+    ),
+    path(
+        "assignments/<int:pk>/reopen/",
+        views.AssignmentReopenView.as_view(),
+        name="assignment_reopen",
+    ),
 ]

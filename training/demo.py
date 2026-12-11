@@ -1,17 +1,28 @@
-"""Fictional training courses for the ``seed`` command.
+"""Fictional training courses and assignments for the ``seed`` command.
 
 Each course is identified by its title. A course that already exists is
 left exactly as it is (including its material file). Every course goes
 through ``services.save_course``, so it is fully validated, upload rules
 included, and its material is written to private storage.
+
+Each assignment is identified by its employee and course. If the employee
+has any assignment of that course, the demo assignment is left alone, so
+running the seed again never adds, completes or reopens anything. New
+assignments go through the assignment services (assign, complete, reopen)
+and are assigned by the employee's current supervisor. Due dates are
+relative to the day the assignment is first created.
 """
 
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
+from django.db import transaction
+from django.utils import timezone
 
 from . import services
-from .models import Course
+from .models import Course, TrainingAssignment
 
 User = get_user_model()
 
@@ -135,6 +146,147 @@ def seed_courses(usable_usernames):
             )
         except ValidationError as error:
             conflicts.append(f"{label} failed validation: {'; '.join(error.messages)}")
+            continue
+        created += 1
+    return created, present, conflicts
+
+
+# state: "open", "completed" or "reopened". due_in is days from today
+# (negative = past, so an open one is overdue). All data is fictional.
+ASSIGNMENTS = [
+    # Morgan Reyes's team
+    {
+        "employee": "jellis",
+        "course": "De-escalation Basics",
+        "due_in": 10,
+        "state": "open",
+    },
+    {
+        "employee": "jellis",
+        "course": "Writing Clear Ticket Notes",
+        "due_in": -4,
+        "state": "open",
+    },
+    {
+        "employee": "cbrooks",
+        "course": "De-escalation Basics",
+        "due_in": 5,
+        "state": "completed",
+        "note": "Finished the module and the practice call with a teammate.",
+    },
+    {
+        "employee": "cbrooks",
+        "course": "Knowledge Base Style Guide",
+        "due_in": 6,
+        "state": "reopened",
+        "note": "Skimmed the guide.",
+    },
+    {
+        "employee": "tnguyen",
+        "course": "Knowledge Base Style Guide",
+        "due_in": -10,
+        "state": "open",
+    },
+    {
+        "employee": "tnguyen",
+        "course": "Writing Clear Ticket Notes",
+        "due_in": 3,
+        "state": "open",
+    },
+    {
+        "employee": "bkim",
+        "course": "De-escalation Basics",
+        "due_in": 20,
+        "state": "open",
+    },
+    # Priya Natarajan's team (one course from the other supervisor: the
+    # catalog is shared)
+    {
+        "employee": "rokafor",
+        "course": "Forklift Safety Refresher",
+        "due_in": -6,
+        "state": "open",
+    },
+    {
+        "employee": "rokafor",
+        "course": "Work Order Documentation",
+        "due_in": 2,
+        "state": "completed",
+    },
+    {
+        "employee": "alindqvist",
+        "course": "Cycle Counting Fundamentals",
+        "due_in": 7,
+        "state": "open",
+    },
+    {
+        "employee": "alindqvist",
+        "course": "Forklift Safety Refresher",
+        "due_in": -3,
+        "state": "reopened",
+        "note": "Watched the video but missed the hands-on check.",
+    },
+    {
+        "employee": "sdelgado",
+        "course": "Work Order Documentation",
+        "due_in": 2,
+        "state": "open",
+    },
+    {
+        "employee": "sdelgado",
+        "course": "De-escalation Basics",
+        "due_in": 14,
+        "state": "open",
+    },
+]
+
+
+def seed_assignments(usable_usernames):
+    """Create missing demo assignments. Returns (created, present, conflicts)."""
+    created, present, conflicts = 0, 0, []
+    today = timezone.localdate()
+    for spec in ASSIGNMENTS:
+        label = f"assignment of '{spec['course']}' to '{spec['employee']}'"
+        if spec["employee"] not in usable_usernames:
+            conflicts.append(f"{label} was skipped because its account was skipped.")
+            continue
+        course = Course.objects.filter(title=spec["course"]).first()
+        if course is None:
+            conflicts.append(f"{label} was skipped because the course is missing.")
+            continue
+        employee = User.objects.select_related("profile").get(username=spec["employee"])
+        if TrainingAssignment.objects.filter(employee=employee, course=course).exists():
+            present += 1
+            continue
+        supervisor = employee.profile.supervisor
+        try:
+            with transaction.atomic():
+                result = services.assign_course(
+                    supervisor,
+                    course,
+                    [employee],
+                    today + timedelta(days=spec["due_in"]),
+                )
+                (assignment,) = TrainingAssignment.objects.filter(
+                    employee__in=result.assigned, course=course
+                )
+                if spec["state"] in ("completed", "reopened"):
+                    services.complete_assignment(
+                        assignment, employee, spec.get("note", "")
+                    )
+                if spec["state"] == "reopened":
+                    services.reopen_assignment(assignment)
+        except (
+            ValidationError,
+            PermissionDenied,
+            services.AssignmentConflict,
+        ) as error:
+            detail = (
+                "; ".join(error.messages)
+                if isinstance(error, ValidationError)
+                else str(error)
+            )
+            conflicts.append(f"{label} failed validation: {detail}")
             continue
         created += 1
     return created, present, conflicts

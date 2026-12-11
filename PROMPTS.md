@@ -4,6 +4,234 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-11: Phase 5, training assignments, completion, reopening and overdue status (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 5 of the approved plan: bulk assignment of catalog courses with duplicate skipping, the one-active-assignment rule, employee completion with an optional note, supervisor reopening, calculated overdue status, the filtered assignment list, the profile's Training tab and seed assignments. Use TDD for the three approved behaviors, then pass every gate.
+**Continues from** prompt 69 of the previous entry (same day, after `/clear`). The numbering continues so no prompt is logged twice.
+
+### Prompts (in order, verbatim)
+
+**70. Start Phase 5**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 5
+
+**71. Approve the TDD behaviors and design, add requirements and start the first RED test**
+
+> I approve all three proposed TDD behaviors and the Phase 5 design, including both proposed choices:
+>
+> - The assignment form must reject past due dates while allowing today's date.
+> - Reopening clears completed_at and completion_note.
+>
+> Additional requirements:
+>
+> - Preserve the original assigned_by, created_at, employee, course, and due_date when reopening an assignment.
+> - Only the assigned employee may complete their own assignment. Supervisors cannot complete assignments on behalf of employees.
+> - Prevent repeated completion submissions from overwriting the original completion timestamp or note.
+> - Only the employee's current supervisor may reopen a completed assignment.
+> - Enforce employee eligibility and authorization server-side, not just through form choices.
+> - Ensure an unauthorized employee included in a bulk assignment request does not result in partial assignment creation.
+> - Clearly communicate which employees received assignments and which were skipped because of existing active assignments.
+> - Preserve all existing functionality and development database records.
+> - Keep the seed idempotent and non-destructive.
+>
+> Proceed with the first RED test. Show me the test code, failing output, and explanation before implementing GREEN. Ensure the failure results from the missing business rule rather than missing infrastructure.
+>
+> Continue following the approved PRD and implementation plan. Do not begin Phase 6.
+
+**72. Approve RED for the duplicate rule (message cut off)**
+
+> Approved. Proceed with GREEN for Behavior 1 using the proposed conditional unique constraint, readable validation message, and new 0002 migration.
+>
+> Additionally, verify that:
+> - Different employees can have active assignments
+
+**73. Complete the cut-off message, approve GREEN and start behavior 2**
+
+> Yes, my previous message was accidentally cut off.
+>
+> I approve the GREEN implementation for Behavior 1. Please add the remaining verification checks:
+>
+> - The same employee can have active assignments for different courses.
+> - Multiple completed assignments for the same employee and course are permitted.
+> - Only one incomplete assignment for the same employee and course is permitted, as covered by the existing test.
+>
+> Preserve migration 0001 and all existing database records.
+>
+> Run the Behavior 1 tests and the full regression suite. Once GREEN is confirmed, proceed to the RED test for Behavior 2 and present the test code, failing output, and explanation for approval before implementing GREEN.
+>
+> Do not begin Phase 6.
+
+**74. Approve RED for bulk assign, add checks and start behavior 3**
+
+> Approved. Proceed with GREEN for Behavior 2 using the proposed transactional bulk assignment service, eligibility checks, skip-and-report logic, and conflict handling.
+>
+> Include all four proposed additional tests for outside-team employees, inactive employees, non-supervisor callers, and race conditions.
+>
+> Also verify that:
+> - A previously completed assignment does not prevent assigning the same course again.
+> - If every selected employee already has an active assignment, no new assignments are created and all selected employees are reported as skipped.
+> - Duplicate employee IDs in a submitted request cannot create duplicate assignments or misleading result counts.
+> - Supervisors can assign courses created by other supervisors because the training catalog is shared.
+> - Existing assignments remain unchanged when skipped.
+> - An unauthorized employee included alongside eligible employees causes the entire request to be rejected without creating any assignments.
+>
+> Run the Behavior 2 tests and the full regression suite. Once GREEN is confirmed, proceed to the RED test for Behavior 3 and present the test code, failing output, and explanation for approval before implementing GREEN.
+>
+> Preserve all existing functionality and development database records. Do not begin Phase 6.
+
+**75. Approve RED for reopen conflicts and finish Phase 5**
+
+> Approved. Proceed with GREEN for Behavior 3 using the proposed transactional conflict handling and readable error message.
+>
+> Ensure only duplicate-assignment conflicts are reported as duplicate assignments, rather than masking unrelated validation or database errors.
+>
+> Additionally, verify that:
+> - A completed assignment can be successfully reopened when no conflicting active assignment exists.
+> - Successful reopening clears only completed_at and completion_note.
+> - Reopening preserves assigned_by, created_at, employee, course, and due_date.
+> - Reopening an assignment with a past due date correctly makes it overdue.
+> - A failed reopen preserves the original completion timestamp and note and leaves the existing active assignment unchanged.
+> - Repeated reopen requests cannot modify an already-open assignment.
+> - Employees cannot reopen assignments.
+> - Supervisors cannot reopen assignments belonging to employees outside their current team.
+> - Reopening requires POST and cannot be triggered through GET.
+> - A database-level duplicate conflict during reopening is handled gracefully.
+>
+> Run the Behavior 3 tests and the full regression suite.
+>
+> Once GREEN is confirmed, proceed with the remaining approved Phase 5 implementation, including assignment forms, completion workflows, filtering, profile integration, navigation, seed data, and normal automated tests.
+>
+> Preserve all existing functionality and development database records. Run all required implementation checks and present the final implementation report and detailed browser verification checklist.
+>
+> Include the deferred Phase 4 test confirming that a course with an existing assignment cannot be deleted.
+>
+> Do not commit, push, or begin Phase 6 until I approve.
+
+**76. Request the final quality checks (interrupted)**
+
+> All seven Phase 5 manual browser verification tests have passed. The deferred Phase 4 course deletion protection browser test has also passed.
+>
+> Run the final Phase 5 quality checks:
+>
+> 1. Run the full pytest test suite.
+> 2. Run the Ruff formatting check.
+> 3. Run the Ruff linting check.
+> 4. Run the Django system check.
+> 5. Check Git status and summarize the changed, new, and untracked files.
+>
+> Confirm that all checks pass and report the exact results. Identify any unexpected files or changes that should not be included in the Phase 5 commit.
+>
+> Do not modify any files, update PROMPTS.md, commit, push, or begin Phase 6 yet. Stop and report the results for review.
+
+I rejected the resulting tool call and interrupted the request, then replaced it with prompt 77.
+
+**77. Approve Phase 5 and request the session log, README review and final checks**
+
+> All 14 Phase 5 manual browser verification tests have passed.
+>
+> The following behaviors were successfully verified:
+>
+> 1. Supervisor assignment navigation, default Open filter, and team-scoped visibility.
+> 2. Overdue, Completed, and All status filters.
+> 3. Active team employee selection and past-date prevention. The browser date picker prevented selecting yesterday; server-side past-date rejection is covered by automated tests.
+> 4. Bulk assignment with duplicate active assignment skipping, completed course reassignment, and acceptance of today's due date.
+> 5. Conflicting reopen prevention, preserving the original completion timestamp and note.
+> 6. Employee profile Training tab and employee preselection when assigning training.
+> 7. Course deletion protection, preserving the course, uploaded material, and associated assignments. This also completes the deferred Phase 4 browser test.
+> 8. Cross-team assignment filtering and employee profile access restrictions.
+> 9. Employee-only assignment visibility and role-appropriate actions.
+> 10. Employee training completion with a saved completion note and timestamp.
+> 11. Repeated completion prevention, preserving the original completion information.
+> 12. Employee assignment creation restrictions.
+> 13. Successful supervisor reopening, clearing completion information while preserving the original due date and assignment attribution.
+> 14. Second supervisor team-scoped visibility, shared course catalog access, and correct overdue statuses.
+>
+> The initial course detail 404 during browser testing resulted from an incorrect testing URL provided outside the application. The correct URL worked, and no application defect or code change was required.
+>
+> Please finalize Phase 5:
+>
+> - Update PROMPTS.md using the existing chronological convention and next sequential prompt numbers. Include the Phase 5 prompts, TDD RED/GREEN results, implementation decisions, and actual manual browser verification results.
+> - Review README.md for accuracy and completeness regarding Phase 5 functionality, business rules, permissions, demo data, and verification instructions.
+> - Run the complete pytest regression suite, Ruff lint and formatting checks, Django system checks, and migration consistency checks.
+> - Confirm all required Phase 5 migrations are applied.
+> - Review the complete Git diff and untracked files for unintended changes, secrets, temporary files, local databases, protected uploaded materials, and generated assets.
+> - Preserve existing development database records and manual browser testing changes. Do not reset or flush the database.
+> - Confirm the deferred Phase 4 deletion protection test is now complete.
+>
+> Provide a final Phase 5 completion report with test counts, documentation updates, changed files, any outstanding concerns, and the proposed commit message.
+>
+> Do not commit, push, or begin Phase 6 until I explicitly approve.
+
+### Summary
+
+**Outcome:**
+- Phase 5 is implemented and approved. The automated gates pass: 345 pytest tests (282 at the end of Phase 4, so 63 are new, all in `training/tests/`), `ruff check`, `ruff format --check`, `manage.py check` (only the known `W002` warning), `makemigrations --check` (no changes) and `migrate --check` (everything applied).
+- **Browser verification:** all 14 checks passed, including the Phase 4 check deferred from prompt 69 (deleting a course that has assignments is blocked, and the course, its material and its assignments are kept). The browser's date picker wouldn't let me choose yesterday, so the server-side past-date rejection was confirmed by the automated tests instead. One course page first returned 404 because I used a wrong URL during testing. The correct URL worked, and no code was changed.
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - **One active assignment per course per employee.** RED failed on `Failed: DID NOT RAISE ValidationError`. GREEN added a conditional `UniqueConstraint` on (`employee`, `course`) where `completed_at IS NULL`, with a readable `violation_error_message`, in the new migration `0002`. Django's `full_clean()` checks the constraint, so validation and the database share one rule. Extra checks after GREEN: different employees, different courses for one employee, and several completed assignments of the same course are all allowed.
+  - **Bulk assign skips and reports.** RED failed on `assert [] == [<User: emp-a...r: emp-gamma>]` against an empty service. GREEN made `services.assign_course` one transaction that:
+    1. refuses a non-supervisor caller (403)
+    2. removes repeated employees while keeping the submitted order
+    3. rejects the whole request, creating nothing, if any employee isn't one of the supervisor's current active employees
+    4. skips and reports employees who already have an active assignment
+    5. validates and saves the rest
+    6. rolls everything back and raises `AssignmentConflict` if a duplicate appears mid-request
+  - **Reopening into a duplicate is refused with a message.** RED failed on `assert 500 == 302`: the scaffolded reopen correctly hit the duplicate in `full_clean()`, but the error became a server error page. GREEN turned only duplicate-assignment conflicts, from validation or from the database, into `AssignmentConflict`, which the view shows as a message on a redirect. Any other error is raised unchanged.
+- **Also built:**
+  - **Model:** a `TrainingAssignmentQuerySet` (`visible_to`, `open`, `completed`, `overdue`) and `is_complete` and `is_overdue` properties. Overdue is calculated from the due date in Central time and is never stored.
+  - **Services:**
+    - `complete_assignment` lets only the assignee complete, and only once. The row is re-read in the transaction, so a repeat can't overwrite the time or note.
+    - `reopen_assignment` re-reads the row, refuses an assignment that's already open, and saves only `completed_at` and `completion_note`.
+  - **Views and templates:**
+    - `/training/assign/` (supervisors only; the due date must be today or later; prefills from `?course=` and `?employee=`), with success and warning messages naming who was assigned and who was skipped
+    - `/training/assignments/` with `status`, `employee`, `course` and `inactive` filters that survive paging
+    - `complete/` (GET form and POST) and `reopen/` (POST only)
+    - the employee profile's Training tab
+    - an Assign button on course pages
+    - navigation: "Training catalog" plus "Assignments" or "My training"
+  - **Seed:** 13 fictional assignments (`training/demo.py`) across both teams, covering open, due soon, overdue, completed with and without a note, and reopened (one of them overdue), plus one course from the other supervisor's catalog. They're created through the services, matched by employee and course, and never changed on later runs.
+- **Normal tests:**
+  - **Assign page:** only your own active team is offered, prefills work, employees get 403, anonymous users go to login.
+  - **Assign messages and dates:** the messages name who was assigned and who was skipped; today is accepted, yesterday is refused, and the due date is required.
+  - **Crafted POSTs:** another team's employee or an inactive employee creates nothing.
+  - **Courses:** a course from another supervisor can be assigned, and the course page's Assign button shows only for supervisors.
+  - **Delete protection:** a course assigned through the real workflow can't be deleted. This completes the deferred Phase 4 check.
+  - **Completing:** with or without a note; a repeat is refused and the first completion is kept; a supervisor gets 403; another employee gets 404.
+  - **Reopening:** succeeds and keeps the other fields; with a past due date it becomes overdue; a failed reopen changes nothing; reopening an open assignment gets 403; an employee gets 403; another supervisor gets 404; GET returns 405; a database-level conflict is handled; unrelated errors aren't reported as duplicates.
+  - **List:** scoped for each role, with every status filter, the employee and course filters, and the inactive toggle. Actions match the role, overdue is labeled, the profile tab is scoped, and the navigation labels are correct.
+  - **Seed:** every state is covered, and running it twice creates no duplicates and keeps hand edits.
+- **Development database:** backed up to the session scratchpad first. Then `0002` was applied (it changes no rows, and there were 0 assignments before) and the seed ran: "Training assignments: 13 created". Users (34), coaching records (11) and courses (6) were unchanged. Nothing was reset or flushed, and the changes made during browser testing were kept.
+- The README now covers the assignment rules, access (404 or 403), navigation, list filters and a table of the seeded assignments.
+
+**Design decisions (within the PRD):**
+- **Due dates:** the assign form refuses a due date before today and accepts today. The model allows past dates, so the seed can create overdue assignments.
+- **Reopening** clears `completed_at` and `completion_note` and keeps `assigned_by`, `created_at`, `employee`, `course` and `due_date`.
+- **Constraint error code:** the constraint has a `violation_error_code` so the services can tell a duplicate apart from other validation errors. The unapplied, uncommitted `0002` was regenerated once to add it, and `0001` was never touched.
+- **Database conflicts** are recognized by SQLite's `UNIQUE constraint failed` message naming both constraint columns. Any other `IntegrityError` is raised unchanged.
+- **The assignment list** shows open assignments by default and hides deactivated employees unless `inactive=1` is set. Dashboard counts can link to it in Phase 10.
+- **Assignments** aren't registered in Django admin, so admin can't bypass the service rules.
+
+**Where I deviated from or extended the recommendation:**
+- **Extra requirements before RED (prompt 71):**
+  - Reopening keeps the original fields.
+  - Only the assignee can complete, and only once.
+  - Only the current supervisor can reopen.
+  - Eligibility is checked on the server, so a bad employee means no partial assignment.
+  - The messages name who was assigned and who was skipped.
+  - Claude built and tested each one.
+- **Extra checks on the duplicate rule (prompts 72–73):** different employees, different courses and several completed assignments are allowed. Prompt 72 arrived cut off. Claude covered the one visible item and asked for the rest, which prompt 73 supplied.
+- **Bulk assign (prompt 74):** I asked for the four planned eligibility and race tests plus six more checks: reassigning after completion, everyone skipped, repeated employee IDs, other supervisors' courses, skipped rows unchanged, and all-or-nothing rejection. All were added.
+- **Reopen (prompt 75):** I required that unrelated errors are never reported as duplicates, plus ten reopen checks. Claude narrowed the `IntegrityError` handling in both `assign_course` and `reopen_assignment` and added two tests proving unrelated errors pass through.
+
+**What went sideways:**
+- **A test that kept an old message.** The workflow delete-protection test first compared all queued messages. The earlier "Assigned…" message was still queued because the redirect was never followed, so the test now checks the last message. This was a mechanical fix and changed nothing the test asserts.
+- **Two weak assertions found in self-review.** The overdue-queryset assertion used roundabout set arithmetic, and the seed's "reopened" check only counted overdue rows, which doesn't prove anything was reopened. Both were rewritten to check the exact assignments before approval.
+- **Prompt 76** (final checks without changes) was interrupted. I rejected the tool call and replaced the request with prompt 77.
+- **An outstanding warning.** `django_tailwind_cli.W002` still prints on every `manage.py` command, unsilenced on purpose, as in earlier phases.
+
+---
+
 ## 2026-12-11: Phase 4, training catalog and protected materials (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

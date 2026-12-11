@@ -1,0 +1,8 @@
+{# Expects: assignment. Status as text plus colour, never colour alone. #}
+{% if assignment.is_complete %}
+  <span class="badge badge-soft badge-success">Completed</span>
+{% elif assignment.is_overdue %}
+  <span class="badge badge-soft badge-error">Overdue</span>
+{% else %}
+  <span class="badge badge-soft badge-info">Open</span>
+{% endif %}

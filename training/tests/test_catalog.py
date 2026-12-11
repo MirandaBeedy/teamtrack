@@ -341,7 +341,7 @@ def test_course_with_assignments_cannot_be_deleted(
     django_capture_on_commit_callbacks,
 ):
     course = make_course(supervisor, material=SimpleUploadedFile("kept.txt", b"K"))
-    # Created directly: the assignment workflows arrive in Phase 5.
+    # Created directly; test_assign_view.py covers the Phase 5 assign workflow.
     assignment = TrainingAssignment(
         employee=employee,
         course=course,

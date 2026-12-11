@@ -13,6 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import DetailView, FormView, ListView
 
 from coaching.models import CoachingRecord
+from training.models import TrainingAssignment
 
 from . import services
 from .forms import EmployeeCreateForm
@@ -142,6 +143,15 @@ class EmployeeDetailView(ProfileRequiredMixin, DetailView):
                 CoachingRecord.objects.visible_to(self.request.user)
                 .filter(employee=self.object)
                 .select_related("employee", "author")
+            )
+        elif tab == "training":
+            # Same scoping as /training/assignments/: open first by due date,
+            # then completed, most recent first.
+            context["training_assignments"] = (
+                TrainingAssignment.objects.visible_to(self.request.user)
+                .filter(employee=self.object)
+                .select_related("employee", "course", "assigned_by")
+                .order_by(F("completed_at").desc(nulls_first=True), "due_date", "pk")
             )
         return super().get_context_data(
             tab=tab,

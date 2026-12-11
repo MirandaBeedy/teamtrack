@@ -3,8 +3,10 @@ import uuid
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 from accounts.models import Profile
+from accounts.scoping import visible_employees
 
 from .storage import protected_storage
 from .validators import validate_material_extension, validate_material_size
@@ -67,12 +69,37 @@ class Course(models.Model):
         return f"{minutes} min"
 
 
+# The validation error code of the duplicate-active-assignment rule, so
+# services can tell that conflict apart from other validation errors.
+DUPLICATE_ACTIVE_ASSIGNMENT = "duplicate_active_assignment"
+
+
+class TrainingAssignmentQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        """Assignments ``user`` may reach, through the shared employee scoping.
+
+        A supervisor reaches their current employees' assignments; an
+        employee reaches only their own.
+        """
+        return self.filter(employee__in=visible_employees(user))
+
+    def open(self):
+        return self.filter(completed_at__isnull=True)
+
+    def completed(self):
+        return self.filter(completed_at__isnull=False)
+
+    def overdue(self):
+        """Open assignments whose due date is before today (Central time)."""
+        return self.open().filter(due_date__lt=timezone.localdate())
+
+
 class TrainingAssignment(models.Model):
     """A course assigned to an employee.
 
-    Minimal in Phase 4: it exists so a course with assignments is protected
-    from deletion. Phase 5 adds the duplicate-assignment constraint and the
-    assign, complete and reopen workflows.
+    At most one active (incomplete) assignment of a course per employee.
+    Assign, complete and reopen go through ``training.services``. Overdue
+    is calculated from the due date and completion, never stored.
     """
 
     employee = models.ForeignKey(
@@ -92,8 +119,33 @@ class TrainingAssignment(models.Model):
     completion_note = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    objects = TrainingAssignmentQuerySet.as_manager()
+
     class Meta:
         ordering = ["due_date", "pk"]
+        constraints = [
+            # At most one active (incomplete) assignment of a course per
+            # employee. Completed assignments don't count, so a course can be
+            # assigned again once the earlier assignment is complete.
+            models.UniqueConstraint(
+                fields=["employee", "course"],
+                condition=models.Q(completed_at__isnull=True),
+                name="unique_active_assignment",
+                violation_error_code=DUPLICATE_ACTIVE_ASSIGNMENT,
+                violation_error_message=(
+                    "This employee already has an active assignment for this course."
+                ),
+            ),
+        ]
 
     def __str__(self):
         return f"{self.course} for {self.employee}"
+
+    @property
+    def is_complete(self):
+        return self.completed_at is not None
+
+    @property
+    def is_overdue(self):
+        """Open with a due date before today (Central time). Never stored."""
+        return self.completed_at is None and self.due_date < timezone.localdate()
