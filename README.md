@@ -53,7 +53,13 @@ Morgan Reyes's team also has 24 more fictional employees (`bkim` through
 Support, Quality Assurance and Training. That's 27 people, so the 25-per-page
 employee directory has a second page.
 
-`seed` is safe to run again. It creates only missing demo accounts and never
+`seed` also adds 10 fictional coaching records across both teams, covering all
+four types and every state: drafts, shared records awaiting acknowledgment,
+acknowledged records with and without a comment, a record with an addendum, a
+follow-up that is due, and a completed follow-up. Their dates are set relative
+to the day they're first created.
+
+`seed` is safe to run again. It creates only missing demo data and never
 changes, resets or deletes existing rows, including demo accounts you've
 edited. If a demo username or employee ID is already used by a different
 account, that account is left alone, the conflict is printed as a warning, and

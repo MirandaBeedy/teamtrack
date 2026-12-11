@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}{% if record %}Edit coaching record{% else %}New coaching record{% endif %} · TeamTrack{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-2xl">
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        {% if record %}
+          <h1 class="card-title text-2xl">Edit coaching record for {{ record.employee.get_full_name }}</h1>
+          <p class="text-sm text-base-content/70">
+            Written by {{ record.author.get_full_name|default:record.author.username }}. The author doesn't change when you edit.
+          </p>
+        {% else %}
+          <h1 class="card-title text-2xl">New coaching record</h1>
+          <p class="text-sm text-base-content/70">
+            Save a draft to finish later (the employee can't see drafts), or share it now so the employee can acknowledge it.
+          </p>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-error alert-soft" role="alert">
+            {% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <fieldset class="fieldset">
+            {% for field in form %}
+              <label class="label" for="{{ field.id_for_label }}">
+                {{ field.label }}{% if not field.field.required %} <span class="opacity-60">(optional)</span>{% endif %}
+              </label>
+              {{ field }}
+              {% for error in field.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
+            {% endfor %}
+          </fieldset>
+          <div class="mt-4 flex flex-wrap gap-2">
+            {% if record %}
+              <button type="submit" class="btn btn-primary">Save changes</button>
+              <a href="{% url 'coaching:detail' record.pk %}" class="btn btn-ghost">Cancel</a>
+            {% else %}
+              <button type="submit" name="action" value="draft" class="btn btn-outline">Save draft</button>
+              <button type="submit" name="action" value="share" class="btn btn-primary">Save and share</button>
+              <a href="{% url 'coaching:list' %}" class="btn btn-ghost">Cancel</a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

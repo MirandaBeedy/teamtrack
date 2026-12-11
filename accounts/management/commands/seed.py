@@ -12,6 +12,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from accounts.models import Profile
+from coaching.demo import seed_coaching
 
 User = get_user_model()
 
@@ -168,13 +169,17 @@ class Command(BaseCommand):
         # Usernames whose demo account exists (or was just created) and can
         # be used as a supervisor. Conflicting accounts are never added.
         self.usable_supervisors = set()
+        usable_accounts = set()
 
         with transaction.atomic():
             for spec in SUPERVISORS:
                 if self._seed_person(spec, Profile.Role.SUPERVISOR):
                     self.usable_supervisors.add(spec["username"])
+                    usable_accounts.add(spec["username"])
             for spec in EMPLOYEES:
-                self._seed_person(spec, Profile.Role.EMPLOYEE)
+                if self._seed_person(spec, Profile.Role.EMPLOYEE):
+                    usable_accounts.add(spec["username"])
+            coaching = seed_coaching(usable_accounts)
 
         for message in self.conflicts:
             self.stderr.write(self.style.WARNING(f"Conflict: {message}"))
@@ -185,6 +190,18 @@ class Command(BaseCommand):
         )
         style = self.style.WARNING if self.conflicts else self.style.SUCCESS
         self.stdout.write(style(summary))
+        self._report("Coaching records", *coaching)
+
+    def _report(self, name, created, present, conflicts):
+        for message in conflicts:
+            self.stderr.write(self.style.WARNING(f"Conflict: {message}"))
+        style = self.style.WARNING if conflicts else self.style.SUCCESS
+        self.stdout.write(
+            style(
+                f"{name}: {created} created, {present} already present (left "
+                f"unchanged), {len(conflicts)} skipped due to conflicts."
+            )
+        )
 
     def _seed_person(self, spec, role):
         """Create one demo account if it's missing. Never modify existing rows.

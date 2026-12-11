@@ -4,6 +4,139 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-11: Phase 3, complete coaching workflow (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 3 of the approved plan: coaching records in four types with the draft, shared and acknowledged lifecycle, acknowledgment with a locked comment, addenda, follow-up completion, server-side lock rules, the coaching list and profile tab, and seed records in every state. Use TDD for the three approved behaviors, then pass every gate.
+**Continues from** prompt 55 of the previous entry (after `/clear`). The session began on 2026-12-10 and ended on 2026-12-11. The numbering continues so no prompt is logged twice.
+
+### Prompts (in order, verbatim)
+
+**56. Start Phase 3**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 3
+
+**57. Approve the TDD behaviors and start the first RED test**
+
+> I approve all three proposed TDD behaviors and the additional normal tests.
+>
+> Proceed with the first RED test. Show me the test code, the failing test output, and why it failed before implementing GREEN.
+>
+> Ensure the failure is caused by the business behavior not being implemented, rather than missing infrastructure, imports, or URL configuration.
+>
+> Continue following the PRD and implementation plan. Preserve all existing Phase 1 and Phase 2 functionality and development database records.
+
+**58. Approve RED for the record lock and start behavior 2**
+
+> Approved. Implement GREEN for Behavior 1 using your proposed transaction-level enforcement.
+>
+> Ensure acknowledged records cannot be edited or deleted through direct GET or POST requests, and that refused actions leave the original record, author, acknowledgment timestamp, and employee comment unchanged.
+>
+> Run the Behavior 1 tests and the existing regression suite. Once GREEN is confirmed, proceed to the RED test for Behavior 2 and present it for my approval before implementing GREEN for that behavior.
+
+**59. Approve RED for draft visibility and start behavior 3**
+
+> Approved. Proceed with GREEN for Behavior 2.
+>
+> Enforce draft visibility through the centralized visible_to() queryset so employees cannot access drafts through direct URLs, the coaching list, their profile's coaching tab, or crafted POST requests.
+>
+> Ensure supervisors retain access to drafts for their current employees and employees gain access once the record is shared.
+>
+> Run the relevant tests and full regression suite. Then present the RED test for Behavior 3 for approval before implementing GREEN.
+
+**60. Approve RED for acknowledgment and finish Phase 3**
+
+> Approved. Implement GREEN for Behavior 3 using your proposed transaction-level enforcement.
+>
+> Proceed with the additional normal tests and the remaining Phase 3 implementation, including addenda, follow-up completion, transfer and author preservation, date validation, and seed data.
+>
+> Preserve all existing development data and functionality.
+>
+> Once implementation is complete, run the full regression suite, Ruff lint and formatting checks, Django system checks, and migration consistency checks. Present the results and a numbered browser verification checklist.
+>
+> Do not commit, push, or begin Phase 4 until I approve.
+
+**61. Redisplay the truncated summary and checklist**
+
+> Your previous output was truncated. Please redisplay the complete Phase 3 implementation summary, final automated verification results, seed data summary, and all 19 numbered browser verification checks.
+>
+> Include the login accounts, URLs, steps, and expected results for each check.
+>
+> Do not make additional changes, commit, push, or begin Phase 4.
+
+**62. Approve Phase 3 and request the session log and final review**
+
+> All required Phase 3 browser verification checks passed. Phase 3 is approved.
+>
+> Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections and browser verification troubleshooting.
+>
+> End the entry with a short summary of the outcome, design decisions, deviations, and anything that went sideways.
+>
+> Run the final regression suite, Ruff lint and formatting checks, Django system checks, and migration consistency checks.
+>
+> Review the Git diff and working tree to ensure only intended Phase 3 changes are included and no development database, generated files, credentials, or unrelated changes will be committed.
+>
+> Present the final verification results, session log summary, and proposed commit message for approval.
+>
+> Do not commit,
+
+**63. Correct the summary, then commit and push**
+
+> Approved. Before committing, update the Phase 3 session summary to accurately reflect that a temporary 404 was encountered during Jordan's browser verification, but the issue was resolved and all required browser checks ultimately passed. Do not invent a cause if it was not confirmed.
+>
+> Then commit the intended Phase 3 files using your proposed commit message and push to origin/main.
+>
+> Confirm the commit hash, successful push, GitHub commit URL, clean working tree, and synchronization between local main and origin/main.
+>
+> Do not begin Phase 4 yet.
+
+### Summary
+
+**Outcome:**
+- Phase 3 is implemented and approved. The automated gates pass: 219 pytest tests (74 of them new), `ruff check`, `ruff format --check`, `manage.py check` (only the known `W002` warning), and `makemigrations --check` (no changes). All required manual browser checks ultimately passed, after a temporary 404 during Jordan Ellis's checks was resolved (see "What went sideways").
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - **Acknowledged records are locked.** A GET or a crafted POST to `edit/` or `delete/` returns 403. The record, author, acknowledgment time and comment stay unchanged.
+  - **Employees never see drafts.** A direct link to a draft returns 404, and the same URL returns 200 once the record is shared.
+  - **Acknowledgment happens once, and the comment locks.** A second acknowledge POST returns 403, and the original comment and time are kept.
+- **Also built:**
+  - **Models:** `CoachingRecord`, with an author that is set once, a follow-up date check in `clean()`, and a database check that allows acknowledgment only on shared records. `CoachingAddendum`, which nothing can edit or delete.
+  - **`coaching/services.py`:** create, update, delete, share, acknowledge, add addendum, and complete follow-up. Each runs `full_clean()` and re-reads the record inside its transaction.
+  - **Views and URLs:** the list at `/coaching/` with status filters, the create form (Save draft or Save and share), detail, edit, delete, share, acknowledge (with the "receipt and review, not agreement" statement), `addenda/new/` and `follow-up/complete/`.
+  - **Elsewhere:** the profile page's coaching tab, a Coaching link in the navigation, and a `make_coaching_record()` test factory.
+- **Normal tests:**
+  - follow-up date validation in the model, the service and the form, plus the database check
+  - all four types following one lifecycle
+  - creating records only for the supervisor's own active employees, and ignoring a crafted `author` field
+  - editing, deleting and sharing rules
+  - after a transfer, the new supervisor edits and deletes unacknowledged records while the author stays the same, and the previous supervisor gets 404
+  - addenda and follow-up completion, including a check that no route edits or deletes an addendum
+  - list filters
+  - the seed: every state present, and nothing created or changed on a second run
+- **Seed:** 10 fictional records across both teams (`coaching/demo.py`), created through the services and identified by employee and notes text. On the development database: "10 created, 0 already present, 0 skipped". Users (34) and profiles (33) were unchanged. The README describes the new demo records.
+
+**Design decisions (within the PRD):**
+- Draft hiding lives in one place, `CoachingRecord.objects.visible_to()`, which every coaching view and the profile tab use. Anyone who isn't a supervisor never sees a draft, and that includes a user without a profile, as a fail-safe.
+- State rules are enforced in the services, which raise `CoachingActionRefused`, a `PermissionDenied` subclass, so they show as 403. The views run the same checks before rendering forms.
+- Manual addenda are allowed only on acknowledged records, because before acknowledgment the supervisor can simply edit (story 40).
+- A follow-up can be completed on any shared record, acknowledged or not, so a follow-up isn't blocked while waiting for the employee. It can be completed only once, and it writes an automatic addendum.
+- Records and addenda are kept if a user is ever deleted (`PROTECT`). Coaching isn't registered in Django admin, so admin can't bypass the lock rules.
+
+**Where I deviated from or extended the recommendation:**
+- **The RED failure must come from the business rule (prompt 57).** I required this. Claude built the models, migration, services, views, URLs and templates first, without the rule being tested, so each RED test failed on its assertion (302 or 200 instead of 403 or 404).
+- **Stricter lock test (prompt 58).** I required that a refused action also leave the author and acknowledgment time unchanged, and that a direct GET be refused. Claude added those two assertions to the approved test and added separate GET and detail-page tests.
+- **Draft visibility everywhere (prompt 59).** I required draft hiding across direct URLs, the list, the profile tab and crafted POSTs, with supervisors keeping access. Claude added tests for each.
+- **Redisplayed checklist (prompt 61).** Claude reprinted the summary and checklist with exact seed record IDs, using a read-only database query.
+
+**What went sideways:**
+- **A temporary 404 during browser verification.** While running the checks as Jordan Ellis, I hit an unexpected 404. The issue was resolved, and all required browser checks ultimately passed. Its cause wasn't confirmed, and no code was changed because of it.
+- **The checklist reply was truncated** on my screen and had to be redisplayed (prompt 61).
+- **A truncated prompt.** Prompt 62 ends at "Do not commit," and is logged as sent. Claude treated it as "do not commit or push until approved".
+- **A date change.** The session started on 2026-12-10, and the date changed to 2026-12-11 before the log was written, so this entry uses 2026-12-11.
+- **A line-ending notice.** Git prints `LF will be replaced by CRLF` for new files because `core.autocrlf=true` on Windows. It changes no content.
+- **An outstanding warning.** `django_tailwind_cli.W002` still prints on every `manage.py` command, unsilenced on purpose, as in Phases 1 and 2.
+
+---
+
 ## 2026-12-10: Phase 2, onboarding, passwords, scoping, directory and profile pages (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

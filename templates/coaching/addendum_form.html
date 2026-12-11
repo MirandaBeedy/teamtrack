@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Add addendum · TeamTrack{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-2xl">
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h1 class="card-title text-2xl">Add an addendum</h1>
+        <p class="text-sm text-base-content/70">
+          {{ record.get_record_type_display }} for {{ record.employee.get_full_name }}, {{ record.conversation_date|date:"F j, Y" }}.
+          The original record stays locked.
+        </p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <fieldset class="fieldset">
+            <label class="label" for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>
+            {{ form.text }}
+            {% for error in form.text.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
+            <p class="text-xs text-base-content/70">{{ form.text.help_text }}</p>
+          </fieldset>
+          <div class="mt-4 flex gap-2">
+            <button type="submit" class="btn btn-primary">Add addendum</button>
+            <a href="{% url 'coaching:detail' record.pk %}" class="btn btn-ghost">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

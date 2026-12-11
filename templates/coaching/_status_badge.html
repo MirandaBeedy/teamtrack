@@ -1,0 +1,12 @@
+{% if record.is_draft %}
+  <span class="badge badge-soft badge-neutral">Draft</span>
+{% elif record.is_acknowledged %}
+  <span class="badge badge-soft badge-success">Acknowledged</span>
+{% else %}
+  <span class="badge badge-soft badge-warning">Awaiting acknowledgment</span>
+{% endif %}
+{% if record.follow_up_due %}
+  <span class="badge badge-soft badge-error">Follow-up due</span>
+{% elif record.follow_up_completed_at %}
+  <span class="badge badge-soft badge-info">Follow-up complete</span>
+{% endif %}

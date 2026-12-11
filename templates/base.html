@@ -29,6 +29,7 @@
               {% else %}
                 <li><a href="{% url 'employees:detail' user.pk %}" {% if view_name == "employees:detail" %}class="menu-active" aria-current="page"{% endif %}>My profile</a></li>
               {% endif %}
+              <li><a href="{% url 'coaching:list' %}" {% if request.resolver_match.app_name == "coaching" %}class="menu-active" aria-current="page"{% endif %}>Coaching</a></li>
             </ul>
             {% endwith %}
           {% endif %}

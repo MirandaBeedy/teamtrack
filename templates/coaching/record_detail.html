@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}{{ record.get_record_type_display }} · TeamTrack{% endblock %}
+
+{% block content %}
+  {% if can_manage %}
+    <a href="{% url 'employees:detail' record.employee.pk %}?tab=coaching" class="link link-hover text-sm">← {{ record.employee.get_full_name }}'s coaching</a>
+  {% else %}
+    <a href="{% url 'coaching:list' %}" class="link link-hover text-sm">← My coaching</a>
+  {% endif %}
+
+  <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-bold">{{ record.get_record_type_display }}</h1>
+      <p class="mt-1 space-x-1">{% include "coaching/_status_badge.html" %}</p>
+    </div>
+    {% if can_manage and not record.is_acknowledged %}
+      <div class="flex flex-wrap gap-2">
+        {% if record.is_draft %}
+          <form method="post" action="{% url 'coaching:share' record.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Share with employee</button>
+          </form>
+        {% endif %}
+        <a href="{% url 'coaching:edit' record.pk %}" class="btn btn-outline btn-sm">Edit</a>
+        <a href="{% url 'coaching:delete' record.pk %}" class="btn btn-outline btn-error btn-sm">Delete</a>
+      </div>
+    {% elif not can_manage and record.awaits_acknowledgment %}
+      <a href="{% url 'coaching:acknowledge' record.pk %}" class="btn btn-primary">Acknowledge</a>
+    {% endif %}
+  </div>
+
+  <div class="card mt-6 bg-base-100 shadow-sm">
+    <div class="card-body">
+      <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <div><dt class="text-sm text-base-content/70">Employee</dt><dd>{{ record.employee.get_full_name|default:record.employee.username }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Author</dt><dd>{{ record.author.get_full_name|default:record.author.username }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Conversation date</dt><dd>{{ record.conversation_date|date:"F j, Y" }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Follow-up date</dt><dd>{{ record.follow_up_date|date:"F j, Y"|default:"—" }}</dd></div>
+      </dl>
+      <h2 class="mt-4 font-semibold">Discussion notes</h2>
+      <p class="whitespace-pre-line">{{ record.notes }}</p>
+      <h2 class="mt-4 font-semibold">Expectations or next steps</h2>
+      <p class="whitespace-pre-line">{{ record.expectations|default:"—" }}</p>
+    </div>
+  </div>
+
+  {% if record.is_draft %}
+    <div class="alert alert-soft mt-6" role="status">
+      <span>This is a draft. The employee can't see it until you share it.</span>
+    </div>
+  {% else %}
+    <div class="card mt-6 bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h2 class="card-title">Acknowledgment</h2>
+        {% if record.is_acknowledged %}
+          <p>
+            Acknowledged by {{ record.employee.get_full_name|default:record.employee.username }}
+            on {{ record.acknowledged_at|date:"F j, Y, g:i A" }} (Central). Acknowledgment confirms receipt and review, not agreement.
+          </p>
+          <h3 class="mt-2 font-semibold">Employee comment</h3>
+          <p class="whitespace-pre-line">{{ record.employee_comment|default:"No comment." }}</p>
+          <p class="text-xs text-base-content/70">The record and this comment are locked.</p>
+        {% else %}
+          <p>Waiting for {{ record.employee.get_full_name|default:record.employee.username }} to acknowledge.</p>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if not record.is_draft and record.follow_up_date %}
+    <div class="card mt-6 bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h2 class="card-title">Follow-up</h2>
+        {% if record.follow_up_completed_at %}
+          <p>
+            Completed by {{ record.follow_up_completed_by.get_full_name|default:record.follow_up_completed_by.username }}
+            on {{ record.follow_up_completed_at|date:"F j, Y, g:i A" }} (Central).
+          </p>
+        {% else %}
+          <p>
+            Due {{ record.follow_up_date|date:"F j, Y" }}{% if record.follow_up_due %} <span class="badge badge-soft badge-error">Due now</span>{% endif %}
+          </p>
+          {% if can_manage %}
+            <form method="post" action="{% url 'coaching:complete_follow_up' record.pk %}" class="mt-2">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline btn-sm">Mark follow-up complete</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if addenda or record.is_acknowledged and can_manage %}
+    <div class="card mt-6 bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h2 class="card-title">Addenda</h2>
+        {% for addendum in addenda %}
+          <div class="border-l-4 border-base-300 pl-4">
+            <p class="text-sm text-base-content/70">
+              {{ addendum.author.get_full_name|default:addendum.author.username }}, {{ addendum.created_at|date:"F j, Y, g:i A" }} (Central)
+            </p>
+            <p class="whitespace-pre-line">{{ addendum.text }}</p>
+          </div>
+        {% empty %}
+          <p class="text-base-content/70">No addenda yet.</p>
+        {% endfor %}
+        {% if can_manage and record.is_acknowledged %}
+          <form method="post" action="{% url 'coaching:add_addendum' record.pk %}" class="mt-4" novalidate>
+            {% csrf_token %}
+            <fieldset class="fieldset">
+              <label class="label" for="{{ addendum_form.text.id_for_label }}">Add an addendum</label>
+              {{ addendum_form.text }}
+              <p class="text-xs text-base-content/70">{{ addendum_form.text.help_text }}</p>
+            </fieldset>
+            <button type="submit" class="btn btn-primary btn-sm mt-2">Add addendum</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -12,6 +12,8 @@ from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.generic import DetailView, FormView, ListView
 
+from coaching.models import CoachingRecord
+
 from . import services
 from .forms import EmployeeCreateForm
 from .mixins import ProfileRequiredMixin, SupervisorRequiredMixin, require_supervisor
@@ -132,10 +134,20 @@ class EmployeeDetailView(ProfileRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         tab = self.request.GET.get("tab")
+        tab = tab if tab in self.TABS else "coaching"
+        context = {}
+        if tab == "coaching":
+            # Same scoping as /coaching/, so employees never see drafts here.
+            context["coaching_records"] = (
+                CoachingRecord.objects.visible_to(self.request.user)
+                .filter(employee=self.object)
+                .select_related("employee", "author")
+            )
         return super().get_context_data(
-            tab=tab if tab in self.TABS else "coaching",
+            tab=tab,
             tabs=self.TABS.items(),
             can_manage=self.request.profile.role == Profile.Role.SUPERVISOR,
+            **context,
             **kwargs,
         )
 

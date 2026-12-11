@@ -53,10 +53,21 @@
 
   <section class="rounded-b-box bg-base-100 p-8 text-center shadow-sm" role="tabpanel" aria-label="{{ tab|capfirst }}">
     {% if tab == "coaching" %}
-      <p>No coaching records yet.</p>
-      <p class="mt-1 text-sm text-base-content/70">
-        {% if can_manage %}Coaching and feedback you share with this employee will appear here.{% else %}Coaching and feedback your supervisor shares with you will appear here.{% endif %}
-      </p>
+      {% if can_manage and employee.is_active %}
+        <div class="mb-4 text-right">
+          <a href="{% url 'coaching:new' %}?employee={{ employee.pk }}" class="btn btn-primary btn-sm">New coaching record</a>
+        </div>
+      {% endif %}
+      {% if coaching_records %}
+        <div class="text-left">
+          {% include "coaching/_record_table.html" with records=coaching_records show_employee=False %}
+        </div>
+      {% else %}
+        <p>No coaching records yet.</p>
+        <p class="mt-1 text-sm text-base-content/70">
+          {% if can_manage %}Coaching and feedback you share with this employee will appear here.{% else %}Coaching and feedback your supervisor shares with you will appear here.{% endif %}
+        </p>
+      {% endif %}
     {% elif tab == "training" %}
       <p>No training assignments yet.</p>
       <p class="mt-1 text-sm text-base-content/70">

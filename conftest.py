@@ -35,6 +35,34 @@ def make_user(username, role, supervisor=None, employee_id=None, **user_fields):
     return user
 
 
+def make_coaching_record(employee, author, *, acknowledged=False, **fields):
+    """Create a validated coaching record directly, bypassing the services.
+
+    ``acknowledged=True`` gives a shared record the employee acknowledged
+    with a comment.
+    """
+    from django.utils import timezone
+
+    from coaching.models import CoachingRecord
+
+    values = {
+        "record_type": CoachingRecord.RecordType.COACHING,
+        "conversation_date": timezone.localdate(),
+        "notes": "Original discussion notes.",
+        "status": CoachingRecord.Status.SHARED
+        if acknowledged
+        else CoachingRecord.Status.DRAFT,
+        **fields,
+    }
+    record = CoachingRecord(employee=employee, author=author, **values)
+    if acknowledged:
+        record.acknowledged_at = timezone.now()
+        record.employee_comment = "I reviewed this."
+    record.full_clean()
+    record.save()
+    return record
+
+
 @pytest.fixture
 def supervisor(db):
     return make_user("sup-alpha", Profile.Role.SUPERVISOR)
