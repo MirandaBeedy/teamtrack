@@ -5,12 +5,12 @@ development goals and uptraining sessions, and employees see and act on their
 own records. Requirements are in `prd/teamtrack.md`, and the phase plan is in
 `plans/teamtrack.md`.
 
-**Status:** Phases 1–7 complete: sign-in and profiles; onboarding, passwords,
+**Status:** Phases 1–8 complete: sign-in and profiles; onboarding, passwords,
 the employee directory and profile pages; the coaching workflow; the training
 catalog with protected course materials; training assignments; development
-goals with progress updates; and uptraining sessions with attendance. Next is
-Phase 8 (deactivation and transfers), then the calendar (Phase 9) and the
-dashboards (Phase 10).
+goals with progress updates; uptraining sessions with attendance; and
+deactivation, transfers and reactivation. Next is the calendar (Phase 9), then
+the dashboards (Phase 10).
 
 ## Requirements
 
@@ -52,6 +52,12 @@ All demo data is fictional. Every demo account uses the password
 | `rokafor`    | Riley Okafor     | Employee   | Priya Natarajan  |
 | `alindqvist` | Avery Lindqvist  | Employee   | Priya Natarajan  |
 | `sdelgado`   | Sam Delgado      | Employee   | Priya Natarajan  |
+| `rhale`      | Rowan Hale       | Employee (deactivated) | Priya Natarajan |
+
+Rowan Hale (`rhale`, TT-3004) is created deactivated, so signing in as
+`rhale` is refused. The account appears under the employee directory's
+Inactive filter for Priya Natarajan, and only an administrator can reactivate
+it in Django admin.
 
 Morgan Reyes's team also has 24 more fictional employees (`bkim` through
 `zokoro`, employee IDs TT-2004 to TT-2027) across Customer Support, Technical
@@ -298,21 +304,71 @@ the summary line counts it as skipped.
 - Navigation: "Sessions" (supervisors) or "My sessions" (employees) opens the
   session list.
 
+## Deactivation, transfers and reactivation
+
+- **Supervisor deactivation:** a supervisor deactivates one of their own active
+  employees from the profile's **Deactivate** button. A confirmation page at
+  `/employees/<id>/deactivate/` lists the effects, and only its POST changes
+  anything. Another supervisor's employee returns 404, and an employee
+  returns 403. Deactivating twice changes nothing more. Supervisors can't
+  reactivate anyone.
+- **What deactivation does**, in one transaction that rolls back completely if
+  any step fails:
+  - The account can't sign in.
+  - Every browser where the employee is already signed in loses access right
+    away. Their sign-in sessions are deleted, so they stay ended even after a
+    reactivation. Other people's sessions are untouched, and the password and
+    the password-change requirement don't change.
+  - The employee is removed from every session that starts strictly after now
+    and isn't cancelled. A session that still has other attendees stays
+    scheduled, and its individual or group type updates with it. A session
+    left with nobody is cancelled, not deleted. Past, in-progress and cancelled
+    sessions keep their attendees and attendance.
+  - Coaching records, training assignments, goals, progress updates and
+    session history are kept. The current supervisor still sees them under the
+    directory's **Inactive** filter (`/employees/?status=inactive`).
+- **Administrator deactivation:** unticking **Active** in Django admin does the
+  same, including ending the employee's sign-ins.
+- **Transfers:** changing an employee's supervisor in admin moves access to
+  their records to the new supervisor right away. It removes the employee only
+  from the previous supervisor's future sessions, with the same rules as
+  above. The previous supervisor keeps their past sessions, and the new
+  supervisor sees those read-only with only their own employees' attendance.
+  A transfer alone doesn't end the employee's sign-ins. A transfer and a
+  deactivation saved together do both.
+- **Reactivation** is admin-only: tick **Active** again. The employee signs in
+  fresh with their existing password. Removed bookings aren't restored and
+  cancelled sessions aren't reopened, but the employee can be booked again.
+- Edits in admin that change neither the supervisor nor Active touch no
+  sessions or sign-ins.
+
+To check this in a browser, sign in as `pnatarajan`, open a team member's
+profile and use **Deactivate**. Use a separate browser (not just another
+window of the same one) for the employee. A browser keeps one sign-in for the
+whole site, so signing in to `/admin/` there replaces the TeamTrack sign-in.
+
 ## Known limitations and deferred work
 
 - The navigation menu wraps to a second line on windows about 1280 px wide, and
   to a third at about 1024 px. It stays usable. The cleanup is reserved for
   Phase 10.
-- The deactivation and transfer workflows (Phase 8), the calendar (Phase 9)
-  and the real dashboards (Phase 10) aren't built yet. An administrator can
-  already change an employee's supervisor in admin, and access to the
-  employee's records moves right away. Until Phase 8, a transferred or
-  deactivated employee stays on their future sessions, and those sessions
-  still block the time.
+- The calendar (Phase 9) and the real dashboards (Phase 10) aren't built yet.
+- Ending an employee's sign-ins reads every unexpired session row in the
+  database to find theirs. That's fine at TeamTrack's size. A much larger
+  deployment would need a per-user record of sessions.
+- Deactivating a supervisor's account doesn't reassign or cancel the sessions
+  they own. That's outside the approved scope.
+- A session cancelled because cleanup removed its last attendee keeps no
+  attendee, so its history doesn't show who was booked.
+- In the development database, `seed` reports that it can't book Morgan's
+  "Ticket triage drill" demo session. A browser test in Phase 7 renamed it to
+  "Ticket triage drill - Updated", so the seed no longer finds it and the time
+  is taken. The record is kept as it is.
 - The Phase 10 demo-readiness review will list manually created test records
-  in the development database (such as goal #13's placeholder updates and the
+  in the development database (such as goal #13's placeholder updates, the
   Phase 7 browser-test records, including session 15, an additional
-  valid-time record found during reconciliation) and change or remove them only with approval.
+  valid-time record found during reconciliation, and the Phase 8 test employee
+  `p8test` with sessions 18–23) and change or remove them only with approval.
 - Django's system check prints the `django_tailwind_cli.W002` deprecation
   warning on every `manage.py` command. See the setup compatibility checks below.
 

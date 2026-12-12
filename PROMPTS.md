@@ -4,6 +4,661 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-12: Phase 8, deactivation, transfers and reactivation (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 8 of the approved plan (user stories 5, 6, 7 and 11): supervisor deactivation with a confirmation page, administrator deactivation, transfers and reactivation in Django admin, and the shared cleanup that removes an employee from future sessions and cancels sessions left empty. Use TDD for the three approved behaviors, add an approved security enhancement that ends a deactivated employee's existing sign-ins, then pass every gate.
+**Continues from** prompt 91 of the previous entry (after `/clear`). The numbering continues so no prompt is logged twice. Prompt 92 ended the Phase 7 session after its entry was written. The session was compacted once, after prompt 102. Prompts are quoted as written.
+
+### Prompts (in order, verbatim)
+
+**92. Approve the Phase 7 commit and push (carried over from the previous session)**
+
+> Approved. The Phase 7 implementation, automated quality gates, documentation and manual browser verification results are accepted with the documented limitations.
+>
+> Before committing:
+>
+> - Preserve the entire development database and all intentional manual verification changes.
+> - Preserve Session 15, Spring DST Validation Test, scheduled for March 14, 2027, from 3–4 AM CDT. Document that this is an additional valid-time record discovered during reconciliation, that its exact creation circumstances were not established, and that its existence does not demonstrate a daylight saving validation defect.
+> - Do not claim that the unexpected Session 15 record was an intentional manual test creation.
+> - Retain the factual differences between the reported session titles and their actual stored capitalization and punctuation.
+> - Retain the distinction between manual and automated employee overlap verification, including the additional temporary database test confirming that both supervisor and attendee conflict messages render in the same response.
+> - Retain the documentation that the initial course dropdown issue was resolved but its cause was not established.
+> - Keep the optional employee transfer browser verification deferred to Phase 8.
+> - Keep the known W002 warning unchanged.
+> - Preserve the Phase 10 responsive navigation improvements and demo-readiness review. Include all Phase 7 manual test records, including the unexpected Session 15, in that future review. Do not perform any cleanup now.
+>
+> Review the final documentation and git diff, then commit all 43 intended Phase 7 files using your proposed commit message:
+>
+> Implement Phase 7: uptraining sessions, conflicts and attendance
+>
+> Push the commit to origin/main.
+>
+> Confirm the following:
+>
+> - Final automated test count.
+> - Final committed file count.
+> - Commit hash.
+> - Successful push to GitHub.
+> - Local and remote main branches are synchronized.
+> - Working tree is clean.
+> - No databases, backups, protected uploads, secrets, temporary files or generated ignored assets were committed.
+> - Development database contents remain unchanged.
+>
+> Do not begin Phase 8. Stop and wait for my instructions.
+
+**93. Start Phase 8**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 8
+
+**94. Approve the approach and TDD behaviors, add safeguards and start the first RED test**
+
+> I approve your proposed Phase 8 implementation approach and all three TDD behaviors.
+>
+> Please retain the approved PRD and implementation plan as the source of truth and incorporate the following safeguards:
+>
+> **Future session cleanup**
+>
+> - Remove the affected employee only from non-cancelled sessions whose start time is strictly in the future.
+> - Preserve past sessions, in-progress sessions, cancelled session history and historical attendance.
+> - If a group session still has attendees after removal, keep the session scheduled and preserve the remaining attendees.
+> - If removal leaves a future session empty, cancel it with the appropriate status and cancellation timestamp rather than deleting it.
+> - Ensure individual/group classification remains accurate after attendee removal.
+> - Make cleanup safe to repeat without unintended changes.
+>
+> **Deactivation**
+>
+> - Supervisors may deactivate only their own active employees.
+> - Require confirmation and a POST request before making changes.
+> - Preserve all coaching records, training assignments, goals, progress updates and historical session information.
+> - Verify that inactive employees cannot sign in or continue accessing protected pages through an existing authenticated session.
+> - Retain authorized supervisor access to inactive employees' historical records according to the approved visibility rules.
+> - Do not introduce supervisor reactivation authority.
+>
+> **Transfers**
+>
+> - Restrict future session cleanup to sessions owned by the previous supervisor.
+> - Verify that the previous supervisor loses access to the transferred employee's profile and employee-scoped records according to the existing authorization rules.
+> - Verify that the new supervisor gains appropriate access to the employee's historical records.
+> - Preserve the previous supervisor's ownership and appropriate access to historical sessions they conducted.
+> - The new supervisor may view historical sessions involving their transferred employee according to Phase 7 visibility rules, but must not gain editing, cancellation or attendance-management authority over sessions owned by another supervisor.
+> - Ensure attendance privacy remains enforced for both supervisors.
+>
+> **Admin and reactivation**
+>
+> - Verify both administrator-triggered transfers and administrator-triggered deactivation through the actual admin save workflow.
+> - Ensure simultaneous supervisor and active-status changes are handled correctly.
+> - Ensure the employee status change, supervisor change and applicable session cleanup are atomic. If cleanup fails, the associated changes must roll back.
+> - Reactivation must preserve historical records and must not automatically restore removed bookings or reopen cancelled sessions.
+>
+> **Development database and seed data**
+>
+> - Back up the development database before applying any migrations or seed changes.
+> - Preserve all existing records, including the intentional manual test data from previous phases and the additional Session 15 record.
+> - The new inactive demo employee must be created idempotently without modifying existing accounts.
+> - Do not perform demo-data cleanup before the approved Phase 10 review.
+>
+> Keep the three approved TDD behaviors as the primary test-first behaviors. Cover the remaining safeguards through appropriate additional regression, authorization and integration tests.
+>
+> Follow our established TDD workflow. Begin with Behavior 1 only. Write the RED tests, run them, and provide the actual failure evidence.
+>
+> STOP after presenting the RED evidence for Behavior 1. Do not implement the GREEN solution or begin Behavior 2 until I approve.
+
+**95. Approve RED for future-session cleanup and implement GREEN**
+
+> Approved. Behavior 1's RED test correctly defines the expected cleanup behavior, and the assertion failure demonstrates that the required business logic is not yet implemented.
+>
+> Proceed with the GREEN implementation for Behavior 1 only.
+>
+> Ensure that:
+>
+> - Cleanup runs atomically.
+> - Only non-cancelled sessions with a start time strictly in the future are affected.
+> - The affected employee is removed without modifying other attendees.
+> - Sessions with remaining attendees stay scheduled and retain accurate individual/group classification.
+> - Sessions left without attendees are cancelled with cancelled_at populated, rather than deleted.
+> - Past, in-progress and previously cancelled sessions remain unchanged.
+> - The optional supervisor restriction is respected.
+> - Repeated cleanup calls are safe and do not introduce additional changes.
+>
+> Do not weaken or remove the approved test assertions to achieve GREEN.
+>
+> Run the Behavior 1 test and the complete automated regression suite. Report the actual GREEN results, implementation details and any unexpected findings.
+>
+> Retain the additional regression tests for idempotency, transactional rollback, supervisor-scoped cleanup and other approved safeguards in the Phase 8 testing scope.
+>
+> STOP after presenting the GREEN evidence for Behavior 1. Do not begin Behavior 2 until I approve.
+
+**96. Approve GREEN for cleanup and start behavior 2 (admin transfer)**
+
+> Approved. Behavior 1 is accepted as GREEN.
+>
+> The implementation satisfies the approved cleanup behavior, all original assertions pass, and the complete regression suite passes with 578 tests.
+>
+> The Ruff-only formatting change and local scheduling model imports are accepted.
+>
+> Retain the dedicated regression tests for idempotency, supervisor-scoped cleanup, transactional rollback and the exact session start-time boundary in the remaining Phase 8 testing scope.
+>
+> Proceed with Behavior 2: administrator-triggered employee transfers and supervisor-scoped future session cleanup.
+>
+> Write the RED tests using the actual Django admin change-form submission workflow rather than testing only the cleanup service or directly updating the employee's profile.
+>
+> The tests should establish that:
+>
+> - Changing an employee's supervisor through Django admin triggers the appropriate cleanup.
+> - The employee is removed from future sessions owned by the previous supervisor.
+> - Future sessions that retain other attendees remain scheduled.
+> - Future sessions emptied by the transfer are cancelled rather than deleted.
+> - Sessions outside the previous supervisor's cleanup scope remain unchanged.
+> - Historical sessions and attendance remain intact.
+> - The previous supervisor loses employee-scoped access according to the existing authorization rules.
+> - The new supervisor gains appropriate employee-scoped access and historical session visibility without gaining management authority over sessions owned by the previous supervisor.
+> - Other attendees' attendance statuses remain protected according to the Phase 7 privacy rules.
+>
+> Keep the tests focused on the approved Behavior 2 requirements. Additional admin deactivation, simultaneous supervisor and active-status changes, and transactional rollback coverage may remain in the subsequent regression testing scope.
+>
+> Run the RED tests and provide the actual failure evidence. Ensure the failures demonstrate missing business behavior rather than missing imports, malformed admin form submissions or test setup errors.
+>
+> STOP after presenting the RED evidence for Behavior 2. Do not implement GREEN or begin Behavior 3 until I approve.
+
+**97. Approve RED for admin transfer cleanup and implement GREEN**
+
+> Approved. Behavior 2's RED evidence correctly demonstrates the missing administrator-triggered future session cleanup behavior.
+>
+> The successful admin form submission confirms that the failure is caused by missing business logic rather than invalid test setup.
+>
+> The already-passing access and authorization test is accepted and must remain as regression coverage.
+>
+> Proceed with the GREEN implementation for Behavior 2 only.
+>
+> Ensure that:
+>
+> - The previous supervisor is captured before the administrator's changes are saved.
+> - Cleanup is triggered after the updated profile has been successfully saved.
+> - The existing remove_from_future_sessions service is reused rather than duplicating cleanup logic.
+> - Transfer cleanup is restricted to future sessions owned by the previous supervisor.
+> - Sessions retaining other attendees remain scheduled.
+> - Emptied sessions are cancelled rather than deleted.
+> - Sessions outside the previous supervisor's cleanup scope remain unchanged.
+> - Historical sessions, attendance records and other employee development records remain intact.
+> - Saving an unchanged supervisor does not trigger unnecessary cleanup.
+> - The supervisor change and associated cleanup occur within the same transaction.
+> - Existing employee-scoped access, historical session ownership, attendance privacy and session-management authorization remain unchanged.
+>
+> Do not weaken or remove any approved test assertions to achieve GREEN.
+>
+> Retain administrator-triggered deactivation, simultaneous supervisor and active-status changes, transactional rollback, idempotency and exact start-time boundary coverage in the remaining Phase 8 regression testing scope.
+>
+> Run both Behavior 2 tests, the complete automated regression suite, and Ruff formatting and lint checks.
+>
+> Report the actual GREEN evidence, implementation details, total passing test count and any unexpected findings.
+>
+> STOP after presenting the GREEN results for Behavior 2. Do not begin Behavior 3 until I approve.
+
+**98. Approve GREEN for admin transfer and start behavior 3 (supervisor deactivation)**
+
+> Approved. Behavior 2 is accepted as GREEN.
+>
+> Both approved tests pass without weakened assertions, the complete regression suite passes with 580 tests, and Ruff formatting and lint checks are clean.
+>
+> The save_model and save_related implementation, reuse of the shared cleanup service, and verification of Django admin's transaction boundary are accepted.
+>
+> Retain all outstanding regression tests in the Phase 8 testing scope.
+>
+> Proceed with Behavior 3: supervisor-triggered employee deactivation.
+>
+> Write the RED tests for the approved deactivation behavior using the actual application views and HTTP requests.
+>
+> The tests should establish that:
+>
+> - A supervisor can access the deactivation confirmation page for their own active employee.
+> - Viewing the confirmation page through GET does not deactivate the employee or modify any records.
+> - An authorized POST deactivates the employee and triggers the shared future session cleanup service.
+> - Future group sessions retain their remaining attendees and stay scheduled.
+> - Future sessions emptied by deactivation are cancelled rather than deleted.
+> - Past, in-progress and previously cancelled sessions and historical attendance remain intact.
+> - A deactivated employee cannot sign in.
+> - A deactivated employee with an existing authenticated session cannot continue accessing protected application pages.
+> - A supervisor attempting to deactivate another supervisor's employee receives 404.
+> - An employee attempting to access or submit the deactivation action receives 403.
+> - Unauthorized requests do not modify employee status, sessions or other records.
+>
+> Preserve all existing coaching records, training assignments, goals, progress updates and historical information.
+>
+> Keep the tests focused on Behavior 3. Additional regression coverage for administrator-triggered deactivation, simultaneous transfer and deactivation, repeated deactivation, reactivation, historical record preservation, transactional rollback and other approved safeguards may be completed after the primary TDD cycles.
+>
+> If a minimal URL, view or service placeholder is necessary to establish meaningful RED evidence, use only the scaffolding required to avoid import errors or missing-route failures.
+>
+> Run the RED tests and report the actual assertion failures, any already-passing behavior, and what the tests will prove once GREEN.
+>
+> STOP after presenting the RED evidence for Behavior 3. Do not implement GREEN until I approve.
+
+**99. Approve RED for supervisor deactivation and implement GREEN**
+
+> Approved. Behavior 3's RED evidence correctly demonstrates the missing supervisor-triggered deactivation functionality.
+>
+> The minimal route and view scaffolding, snapshot-based data preservation checks, and actual HTTP request testing are accepted.
+>
+> Proceed with the GREEN implementation for Behavior 3 only.
+>
+> Ensure that:
+>
+> **Authorization and confirmation**
+>
+> - The view uses the existing authentication, profile and supervisor authorization patterns.
+> - Another supervisor's employee returns 404 for both GET and POST.
+> - Employees receive 403 for both GET and POST.
+> - GET displays a clear confirmation page without modifying any data.
+> - The confirmation page explains that deactivation prevents employee access, removes applicable future session bookings and preserves historical records.
+> - Include a clear way to cancel the confirmation and return to the employee profile.
+> - Only an authorized, CSRF-protected POST performs deactivation.
+> - The Deactivate button appears only for an authorized supervisor viewing their own active employee.
+>
+> **Deactivation service**
+>
+> - Re-read the employee and validate current supervisor ownership and active status within the transaction.
+> - Set is_active=False and reuse the existing remove_from_future_sessions service.
+> - Ensure the status change and cleanup are atomic.
+> - Preserve all unrelated attendees and historical records.
+> - Repeated deactivation requests must not cause additional changes.
+> - Do not introduce supervisor reactivation authority.
+>
+> **Authentication**
+>
+> - Reuse Django's existing authentication behavior where sufficient.
+> - Verify that an inactive employee cannot sign in with valid credentials.
+> - Verify that an existing authenticated employee session cannot continue accessing protected application pages after deactivation.
+>
+> **Testing**
+>
+> - Do not weaken or remove any approved test assertions.
+> - Run all Behavior 3 tests and the complete automated regression suite.
+> - Run Ruff formatting and lint checks.
+> - Retain all previously approved additional regression tests, including admin deactivation, simultaneous transfer and deactivation, transactional rollback, idempotency, exact start-time boundaries, reactivation and historical record preservation.
+>
+> Report the actual GREEN evidence, implementation details, total passing test count and any unexpected findings.
+>
+> STOP after presenting the GREEN results for Behavior 3. Do not proceed with the remaining Phase 8 implementation, regression tests, seed changes, documentation, commit or push until I approve.
+
+**100. Approve GREEN for deactivation and finish the remaining Phase 8 work**
+
+> Approved. Behavior 3 is accepted as GREEN.
+>
+> All four approved test cases pass without weakened assertions, the complete regression suite passes with 584 tests, and Ruff formatting and lint checks are clean.
+>
+> The corrected import and encoding errors are accepted. Retain factual documentation of these issues and their resolution in the eventual Phase 8 PROMPTS.md entry.
+>
+> All three primary Phase 8 TDD cycles are now approved.
+>
+> Proceed with the remaining Phase 8 implementation and regression testing according to the approved PRD, implementation plan and previously approved safeguards.
+>
+> **1. Shared cleanup regression coverage**
+>
+> Verify:
+>
+> - Repeated cleanup is idempotent.
+> - Supervisor-scoped cleanup affects only the specified supervisor's applicable future sessions.
+> - Sessions starting exactly at the current time are not modified.
+> - Past, in-progress and previously cancelled sessions remain unchanged.
+> - Other attendees and their attendance records remain intact.
+> - Cleanup failures roll back all affected session and attendee changes.
+>
+> **2. Administrator workflow**
+>
+> Complete administrator-triggered deactivation using the actual Django admin save workflow.
+>
+> Verify:
+>
+> - An unchanged supervisor does not trigger transfer cleanup.
+> - Administrator-triggered deactivation removes the employee from all applicable future sessions.
+> - Simultaneous supervisor change and deactivation are handled correctly, with deactivation applying the necessary cleanup across all supervisors.
+> - Unrelated administrator edits do not trigger unintended cleanup.
+> - Administrator-triggered transfer and deactivation changes roll back if session cleanup fails.
+> - Historical records and session ownership remain intact.
+>
+> **3. Supervisor deactivation regression coverage**
+>
+> Verify:
+>
+> - Repeated deactivation requests change nothing.
+> - Stale confirmation pages cannot bypass current supervisor ownership or active-status checks.
+> - Unauthorized and CSRF-invalid requests cannot modify records.
+> - A cleanup failure rolls back the employee's inactive status and all related changes.
+> - The Deactivate button is visible only to authorized supervisors viewing their own active employees.
+> - Inactive employees remain accessible to their current supervisor through the appropriate directory filter and historical profile views.
+> - No supervisor reactivation action exists.
+>
+> **4. Reactivation and authentication**
+>
+> Verify administrator-only reactivation through the actual Django admin save workflow.
+>
+> Confirm that:
+>
+> - Reactivated employees can sign in using valid credentials, subject to existing password-change requirements.
+> - Historical coaching, training, goals, progress updates and attendance remain intact.
+> - Removed future bookings are not automatically restored.
+> - Cancelled sessions are not automatically reopened.
+> - Reactivated employees can be included in new future sessions.
+>
+> Also verify what happens to an employee's previously authenticated session after deactivation and subsequent reactivation. Distinguish blocking inactive-user access from permanently invalidating authentication sessions.
+>
+> Do not claim that employees are permanently signed out everywhere unless that behavior is actually verified. If an old session becomes usable again after reactivation, report the behavior, compare it against the approved PRD and recommend the appropriate resolution. Do not silently introduce a new authentication architecture.
+>
+> **5. Development database and seed data**
+>
+> Before changing or running the seed command:
+>
+> - Create a verified development database backup outside the repository.
+> - Record the existing table counts and relevant data state.
+> - Preserve all existing accounts and records, including all prior manual verification records and Session 15.
+>
+> Add the approved fictional inactive employee to Priya Natarajan's team.
+>
+> Ensure the seed operation is create-only and idempotent. Run it twice and verify that the second run creates no duplicate records or modifies existing data.
+>
+> Report the new employee's name, username, employee ID, supervisor, account status and demo login information.
+>
+> Do not perform any demo-data cleanup.
+>
+> **6. Quality gates**
+>
+> Run:
+>
+> - Complete automated test suite.
+> - Ruff formatting and lint checks.
+> - Django system checks.
+> - Migration consistency and unapplied migration checks.
+> - Tailwind CSS build.
+> - Development database reconciliation.
+> - Git diff and file scope review.
+>
+> Retain the known W002 warning unchanged.
+>
+> **7. Manual browser verification preparation**
+>
+> Provide a complete, detailed Phase 8 manual browser verification checklist organized by account and workflow.
+>
+> Include the previously deferred transfer verification from earlier phases.
+>
+> For every scenario, provide:
+>
+> - Account and login credentials.
+> - Exact URLs.
+> - Step-by-step actions.
+> - Exact test data where needed.
+> - Expected results.
+> - Expected 403 or 404 responses where applicable.
+> - Any intentional database changes.
+> - Restoration steps where applicable.
+>
+> Identify suitable existing demo employees and sessions for each scenario based on the actual development database. Avoid unnecessarily altering prior manual verification records.
+>
+> Do not perform the manual browser verification on my behalf or claim that I have completed it.
+>
+> Provide a complete Phase 8 implementation report with all TDD evidence, additional regression coverage, final automated test counts, implementation details, database backup and reconciliation results, seed results, known limitations and the manual verification checklist.
+>
+> STOP before final documentation approval, committing, pushing or starting Phase 9. Wait for my review and manual browser verification.
+
+**101. Approve ending sign-ins on deactivation as an added security requirement and write its RED tests**
+
+> The Phase 8 implementation report is reviewed. All three primary TDD behaviors, the additional regression coverage, database reconciliation, seed results and quality gates are accepted, subject to resolving the authentication session limitation before manual browser verification.
+>
+> I approve your recommended targeted security enhancement to permanently invalidate an employee's existing authentication sessions when their account is deactivated.
+>
+> This is an explicitly approved additional security requirement beyond the original PRD's inactive-user access requirement. Document that distinction in the eventual PROMPTS.md entry.
+>
+> **Authentication session invalidation requirements**
+>
+> - Inspect the configured Django session backend and use an appropriate targeted session invalidation mechanism for the existing application architecture.
+> - Both supervisor-triggered deactivation and administrator-triggered deactivation must invalidate all existing authenticated sessions belonging to the affected employee.
+> - Reuse shared service logic rather than duplicating session invalidation code.
+> - Do not invalidate sessions belonging to other users.
+> - Do not invalidate unrelated anonymous sessions.
+> - Do not change the employee's password or existing password-change requirement.
+> - Keep session invalidation, account deactivation and applicable future session cleanup within the appropriate transaction boundary.
+> - If the deactivation operation fails, preserve the previous account status, bookings and authenticated sessions.
+> - Administrator reactivation must not restore previously invalidated sessions.
+> - A reactivated employee must sign in again using valid credentials.
+> - Transfers without deactivation and unrelated admin edits must not invalidate authentication sessions.
+> - Simultaneous transfer and deactivation must invalidate the affected employee's sessions.
+>
+> Do not introduce a new authentication architecture, session tracking model, middleware or migrations unless the existing configured backend makes the targeted approach unsuitable. If that occurs, stop and explain before proceeding.
+>
+> **Test-first verification**
+>
+> Add focused regression tests that demonstrate the existing limitation before implementing the fix.
+>
+> Cover multiple authenticated sessions belonging to the affected employee, unrelated authenticated sessions, supervisor and administrator deactivation, reactivation, fresh login, and transactional rollback.
+>
+> The existing regression test documenting that an old session works again after reactivation should be explicitly revised to reflect the newly approved security requirement. Document why that expected behavior changed; do not silently weaken unrelated assertions.
+>
+> Present the RED evidence and STOP for approval before implementing GREEN.
+>
+> **Other report clarifications**
+>
+> - Correct the automated test baseline: Phase 7 ended with 577 passing tests, so the current 607 represents 30 additional tests, not 29.
+> - Accept the empty cancelled-session attendee limitation as consistent with the approved PRD.
+> - Accept supervisor-account deactivation handling as outside the approved scope.
+> - Preserve the renamed Ticket triage drill seed conflict and document it without modifying existing records.
+> - Retain the known W002 warning and document the increased test runtime without undertaking unrelated optimization.
+> - Preserve all development database records, including Rowan Hale and all prior manual verification records.
+>
+> After the security enhancement is approved and completed, update the manual browser verification checklist to require a fresh sign-in after reactivation.
+>
+> Also expand the manual checklist to include a training assignment for the new Phase Eight test employee so historical training preservation can be verified alongside coaching, goals and sessions.
+>
+> The deferred transfer verification must include historical attendance privacy for a transferred employee in a previous supervisor's multi-attendee session. Provide a suitable test scenario that verifies the new supervisor sees only their current employee's attendance status while the original session owner retains appropriate access. Include restoration instructions if an existing employee is temporarily transferred.
+>
+> Do not begin manual browser verification, finalize documentation, commit, push or start Phase 9.
+>
+> For now, STOP after presenting the authentication session invalidation RED evidence.
+
+**102. Approve RED for ending sign-ins, implement GREEN and revise the browser checklist**
+
+> Approved. The authentication session invalidation RED evidence is accepted.
+>
+> The five expected failures correctly demonstrate the existing security limitation, and the already-passing guard tests provide appropriate regression coverage.
+>
+> The confirmed Django database session backend supports the proposed targeted implementation without introducing a new authentication architecture, middleware, models or migrations.
+>
+> Proceed with GREEN.
+>
+> **Implementation requirements**
+>
+> - Implement the shared end_user_sessions(user) service.
+> - Use Django's supported session decoding mechanism.
+> - Compare the decoded authenticated user ID against the affected employee's ID using compatible types.
+> - Invalidate all applicable unexpired authenticated sessions belonging to that employee.
+> - Preserve unrelated authenticated sessions and anonymous sessions.
+> - Safely handle session records that do not contain valid authenticated user information.
+> - Never log session keys, decoded session contents or authentication secrets.
+> - Reuse the shared service in both supervisor-triggered and administrator-triggered deactivation.
+> - Perform session invalidation before future training session cleanup, within the existing atomic transaction, so cleanup failures genuinely exercise rollback of authentication session deletion.
+> - Preserve password hashes and must_change_password values.
+> - Do not invalidate sessions during transfers alone, unrelated administrator edits or reactivation.
+> - Reactivation must require fresh authentication and must not restore removed bookings or previously invalidated sessions.
+>
+> Do not weaken or remove any approved test assertions.
+>
+> Document that scanning unexpired database sessions is an acceptable implementation for TeamTrack's current scope but may require a more scalable approach in a substantially larger deployment. Do not undertake unrelated optimization.
+>
+> **Verification**
+>
+> Run the focused authentication session invalidation tests, administrator deactivation tests and complete automated regression suite.
+>
+> Run Ruff formatting and lint checks, Django system checks, migration consistency checks and any applicable remaining quality gates.
+>
+> Confirm that the development database and existing manual verification records remain unchanged.
+>
+> Report the actual GREEN evidence, implementation details, final passing test count, corrected Phase 7 baseline of 577 tests and any unexpected findings.
+>
+> **Manual verification preparation**
+>
+> After successful GREEN verification, provide the revised complete Phase 8 manual browser checklist, including:
+>
+> - Fresh sign-in required after administrator reactivation.
+> - A training assignment for the dedicated Phase Eight test employee to verify historical training preservation.
+> - Historical attendance privacy verification following an employee transfer.
+> - Appropriate restoration instructions for any existing employee temporarily transferred.
+> - Exact URLs, credentials, form values, required fields, expected results and intentional database changes.
+>
+> Preserve all previously approved Phase 8 requirements and safeguards.
+>
+> STOP after presenting the GREEN results and revised manual verification checklist.
+>
+> Do not perform manual browser verification, finalize PROMPTS.md, commit, push or begin Phase 9 until I approve.
+
+**103. Report the browser verification results and request finalization**
+
+> Phase 8 manual verification is complete. Proceed with Phase 8 finalization.
+>
+> Manual verification results:
+> - Sections A–I completed, with the authentication verification limitation described below.
+> - Riley Okafor's original supervisor was successfully restored.
+> - The dedicated test employee was created as Phase Either rather than Phase Eight, with username p8test and employee ID TT-9801. This naming difference is intentional to preserve the existing record.
+> - Coaching, development goals, training assignments, session cleanup, historical record preservation, permission restrictions, supervisor deactivation, administrator deactivation, reactivation, and employee transfer were verified.
+> - During authentication testing, switching between Django admin and TeamTrack within the same browser caused shared-session login replacement. Do not claim independent two-browser session invalidation was manually verified. Document this limitation and distinguish manual results from automated security coverage.
+> - Optional sections J and K were skipped because the corresponding scenarios have automated coverage.
+>
+> Finalize Phase 8:
+> 1. Update PROMPTS.md with the actual prompts and implementation decisions, including the additional approved session invalidation security enhancement.
+> 2. Update README.md with Phase 8 functionality and relevant verification instructions.
+> 3. Reconcile the development database changes against the pre-Phase 8 baseline. Preserve all existing and newly created test records for Phase 10 review. Do not reset, reseed, or clean up the database.
+> 4. Run the final automated test suite, Ruff lint and formatting checks, Django system checks, and migration checks.
+> 5. Document the existing W002 warning, session invalidation scalability consideration, and any verification limitations.
+> 6. Provide a concise final report with test counts, quality gate results, database changes, and files changed.
+>
+> Do not add features, expand scope, or require additional manual browser verification unless an actual defect is discovered.
+>
+> Wait for my approval before committing or pushing. Do not begin Phase 9.
+
+### Summary
+
+**Phase 7 close-out (prompt 92):** this approval came after the Phase 7 entry was written, so it's recorded here and that entry is left unchanged. Claude reran the checks (577 tests passed, Ruff clean, migrations up to date, only `W002`). It committed 41 files as `4463ae8` ("Implement Phase 7: uptraining sessions, conflicts and attendance") and pushed to `origin/main` (`9c40916..4463ae8`). The "43" in the approval was Claude's miscount: there were 30 new files, not 32. Local and remote `main` were in sync, the working tree was clean, and the development database was unchanged.
+
+**Outcome:**
+- Phase 8 is implemented, and I reported the browser verification complete with the limitations below (prompt 103). It isn't committed yet.
+- **Automated gates:**
+  - pytest: **616 passed**. Phase 7 ended at **577**, so 39 tests are new: 6 in `test_session_cleanup.py`, 2 in `test_admin_transfer.py`, 9 in `test_admin_deactivation.py`, 12 in `test_deactivation.py`, 9 in `test_session_invalidation.py` and 1 in `test_seed.py`, all under `accounts/tests/`.
+  - Also passing: `ruff format --check`, `ruff check`, `manage.py check` (only the known `W002` warning), `makemigrations --check` (no changes) and `migrate --plan` (nothing planned).
+  - Phase 8 adds no migration.
+  - Claude's report after prompt 100 said its 607 tests meant 29 new ones. The baseline is 577, so that was 30 (corrected in prompt 101).
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - **Shared future-session cleanup.**
+    - RED: `assert {2, 3} == {3}`. The employee was still on a future session.
+    - GREEN: `accounts.services.remove_from_future_sessions(employee, *, supervisor=None)`. In one transaction, it reads the time once and removes only that employee's attendee rows from sessions that aren't cancelled and start strictly after now, optionally only the given supervisor's.
+    - A session left with nobody is cancelled with `cancelled_at`, validated and kept. It returns how many sessions were left and how many cancelled, and a repeat call returns `(0, 0)`.
+    - The suite had 578 tests.
+  - **An admin transfer cleans up the previous supervisor's future sessions.** The tests submit Django admin's real change form, including the profile inline.
+    - RED: `assert {4, 5} == {5}`. The test that access follows the new supervisor already passed and was kept as regression coverage.
+    - GREEN: `TeamTrackUserAdmin.save_model` notes the previous supervisor and active state from the database before saving. `save_related` runs the cleanup for the previous supervisor after the profile inline is saved, inside the transaction Django admin already opens for the change form (confirmed in Django's `changeform_view`).
+    - An unchanged supervisor triggers nothing. The suite had 580 tests.
+  - **A supervisor deactivates their own employee.**
+    - RED: 4 failures: an empty confirmation page, `200 == 302`, and `200 == 404` for both GET and POST outside the team. The minimal route and view were approved scaffolding.
+    - GREEN: `DeactivateEmployeeView` finds the employee within the requester's scope (404 outside it) and requires a supervisor (403 for employees). GET shows a confirmation page listing the effects, with a Cancel link back to the profile.
+    - Only the POST, with a CSRF token, calls `deactivate_employee`. The service re-reads the employee within the supervisor's scope inside its transaction, refuses one who is already inactive, sets `is_active=False` after full validation and runs the cleanup.
+    - The profile shows a Deactivate button only to the employee's supervisor while the employee is active. The suite had 584 tests.
+- **Remaining work (prompt 100):**
+  - **Regression tests:**
+    - *Cleanup:* a repeat changes nothing; supervisor scoping; a session starting exactly now isn't future; other attendees' attendance is untouched; a failure rolls everything back.
+    - *Admin:* unrelated edits; deactivation; transfer and deactivation saved together; rollback for each of those.
+    - *Supervisor deactivation:* repeats; a stale confirmation page after a transfer returns 404; the service re-checks inside its transaction; CSRF; rollback; button visibility; inactive history through the Inactive filter; no reactivate route.
+  - **Admin deactivation:** unticking Active runs the full cleanup across every supervisor's sessions. **Reactivation** is admin-only and restores sign-in with the existing password and password-change requirement. It restores no booking and reopens no session, and the employee can be booked again.
+  - **Seed:** one deactivated demo employee, Rowan Hale (`rhale`, TT-3004, Shipping Clerk, Operations, on Priya Natarajan's team), created inactive and only if missing. `README.md` lists the account.
+- **Approved security requirement beyond the PRD (prompts 101 and 102):**
+  - **What the PRD requires:** an inactive employee can't sign in or keep using an existing session. Django's `ModelBackend` already did this, because it refuses inactive users at sign-in and on every request.
+  - **The gap:** a probe in prompt 100 showed an old browser sign-in working again after reactivation. Claude reported it rather than fixing it silently.
+  - **The decision:** in prompt 101 I approved, as an *additional* requirement, that deactivation permanently end the employee's existing sign-in sessions.
+  - **Backend:** the project uses Django's default database session backend, so a targeted deletion works without new middleware, models or migrations.
+  - **RED:** 5 failed (3× `assert not exists(key)` and 2× `assert 200 == 302`), and the 4 guard cases passed. The earlier test that documented the old session coming back was renamed `test_an_existing_sign_in_stays_ended_after_reactivation`. Only its final expectation changed, and its docstring records why.
+  - **GREEN, `end_user_sessions(user)`:** reads unexpired session rows, decodes each with Django's `get_decoded()`, and compares the stored user ID with `user._meta.pk.value_to_string(user)` so the types match. It deletes the matches and returns the count.
+    - Anonymous sessions and rows that can't be decoded are skipped. A corrupted row is kept, and Django logs only "Session data corrupted".
+    - The new code logs nothing: no session keys, contents or secrets.
+  - **GREEN, `end_access(employee)`:** in one transaction it ends the sign-ins, then runs the future-session cleanup. Both supervisor and admin deactivation call it, so a cleanup failure also restores the deleted sessions.
+  - **What's untouched:** the password hash and `must_change_password` never change. A transfer alone, an unrelated edit or a reactivation ends no sign-in.
+  - **One test added in GREEN:** `test_unreadable_session_rows_are_skipped_safely`. Its first name, which claimed to cover expired rows, was corrected because the test creates none.
+
+**Design decisions (within the PRD, plus the approved addition):**
+- Deactivation, its sign-in ending and the booking cleanup are one transaction. A failure leaves the account, its bookings and its sign-ins as they were.
+- A transfer cleans up only the previous supervisor's future sessions. Deactivation cleans up every supervisor's.
+- "Future" means starting strictly after now, so in-progress and past sessions are history. Cancelled sessions are never touched.
+- An emptied session is cancelled, not deleted.
+- The admin hooks reuse the shared services and rely on Django admin's own transaction for the change form.
+- The confirmation page states the effects in plain words: no sign-in, access ends on devices already signed in, removal from upcoming sessions, records kept, and only an administrator can reactivate.
+
+**Development database:**
+- **Backup:** `teamtrack-db-backups/db-before-phase8-20261211-230742.sqlite3`, next to the repository and outside git. It was made with SQLite's backup API, and its integrity check and content hash matched the live database.
+- **Seed:** ran twice, with "Demo accounts: 1 created, 32 already present", then "0 created, 33 already present".
+- **The seed conflict:** both runs also report that Morgan's "Ticket triage drill" demo session can't be booked. In Phase 7's browser test, session 4 was renamed "Ticket triage drill - Updated". The seed matches sessions by title, no longer finds it, and the time is taken by the renamed session. This was documented and not changed, as approved in prompt 101.
+- Nothing was reset, flushed, reseeded or cleaned up.
+
+**Browser verification (prompt 103):** I reported sections A–I complete and the original supervisor restored for Riley Okafor. I skipped optional sections J and K because automated tests cover them:
+- **Transfer and deactivation together:** `test_transfer_and_deactivation_saved_together_clean_up_everywhere`, and the `both` cases of `test_admin_deactivation_ends_only_the_employees_sessions` and `test_admin_changes_roll_back_when_the_cleanup_fails`.
+- **CSRF:** `test_a_post_without_a_valid_csrf_token_changes_nothing`.
+
+- **Sign-in limitation:** switching between Django admin and TeamTrack in the same browser replaced the shared sign-in. One browser keeps one session cookie for the whole site, so signing in to admin replaced the test employee's sign-in. **Independent two-browser session ending was not manually verified.** It is covered only by automated tests:
+  - `test_supervisor_deactivation_ends_only_the_employees_sessions` and `test_admin_deactivation_ends_only_the_employees_sessions` (two sign-ins for the employee, plus other users' and anonymous sessions)
+  - `test_reactivation_restores_no_session_and_requires_a_fresh_sign_in`
+  - `test_admin_changes_without_deactivation_keep_every_session`
+  - the two failed-deactivation tests
+
+  The README now tells testers to use a separate browser.
+- **Test employee name:** I reported creating the test employee as "Phase Either", not "Phase Eight", with username `p8test` and employee ID TT-9801, and keeping that name on purpose. The database stores **"Phase Eight"**. Admin history shows the last name was changed in the same admin save that first transferred `p8test` to Morgan (Dec 12, 12:27 AM Central). Earlier values aren't stored, so the report is recorded as given, and nothing was renamed during finalization.
+- **No P8 history records:** the reconciliation found no goal, coaching record or training assignment for `p8test`. The goal, coaching and training tables match the pre-Phase 8 backup exactly, so checklist steps B3–B5 left no records. How the reported preservation checks were done isn't established, and this entry doesn't claim they used `p8test` records. Section A showed Riley Okafor's existing goals, coaching record and assignments to the new supervisor. Automated coverage:
+  - `test_supervisor_deactivates_own_employee_after_confirming`, which snapshots every coaching record, assignment, goal and progress update
+  - `test_reactivation_in_admin_restores_sign_in_but_not_bookings`
+  - `test_after_admin_transfer_access_follows_the_new_supervisor`
+- **Session 18:** stored for Sat Dec 12, 10–11 AM Central, not Dec 21 as the checklist planned.
+- **Titles:** stored capitalized ("P8 Group Check" and so on). Nothing was renamed.
+- No application code changed as a result of browser verification.
+
+**Development database after browser verification (reconciled against the pre-Phase 8 backup, nothing corrected):**
+
+| Record | Current state | Source |
+|---|---|---|
+| `auth_user` 35 / profile 34 | Rowan Hale, `rhale`, TT-3004, inactive, Priya Natarajan | Seed |
+| `auth_user` 36 / profile 35 | Phase Eight, `p8test`, TT-9801, Test Associate, Operations, hired 2026-12-01, active, **supervisor Morgan Reyes**, password change done | Browser test |
+| Session 18 "P8 Group Check" | Sat Dec 12, 10–11 AM, Room P8, Priya, scheduled, **Riley Okafor only** (Pending) | Section B, then cleanup in E |
+| Session 19 "P8 Individual Check" | Dec 22, cancelled 12:14 AM by cleanup, no attendees | Section E |
+| Session 20 "P8 Manual Cancel" | Dec 23, cancelled manually, `p8test` kept (Pending) | Section B |
+| Session 21 "P8 Rebook Check" | Dec 24, cancelled 12:22 AM by admin deactivation, no attendees | Section H |
+| Session 22 "P8 Transfer Check" | Dec 28, cancelled 12:27 AM by the transfer, no attendees | Section I |
+| Session 23 "P8 Transfer Group" | Dec 29, Priya, scheduled, **Riley Okafor only** (Pending) | Section I |
+| `django_admin_log` 6–13 | Riley's transfer and restore. For `p8test`: three Active changes, the last-name change with a supervisor change, then two more supervisor changes (12:32 and 12:33 AM) | Sections A and G–I |
+| `auth_user` 6 (Riley) | Supervisor back to Priya, profile unchanged. `date_joined` lost its microseconds, because Django admin's date-time field saves whole seconds | Section A |
+| `auth_user` 1, 2 and 9 | Only `last_login` changed | Sign-ins |
+| `django_session` | Sign-in rows added and removed | Sign-ins |
+
+Every other table, including all coaching, goal, progress update, course and assignment rows, session 15, goal #13 and every earlier manual test record, is identical to the backup. Riley stays on sessions 18 and 23. Like everything above, they're kept for the Phase 10 demo-readiness review.
+
+**Where I deviated from or extended the recommendation:**
+- **Prompt 94:** I set the cleanup rules (strictly future, empty sessions cancelled, repeat-safe) and transfer authority limits. I also required atomic admin changes with rollback, and backing up the database before seeding.
+- **Prompt 96:** I required Behavior 2 to go through Django admin's real change form.
+- **Prompt 100:** I required the old-sign-in behavior after reactivation to be checked and reported, not assumed.
+- **Prompt 101:** I added permanent sign-in ending as a requirement beyond the PRD, and corrected the test baseline. I accepted the empty cancelled session and the out-of-scope supervisor-account deactivation as limitations.
+- **Prompt 102:** I required invalidation before the booking cleanup in the same transaction, no logging of session data, and a documented scalability note.
+- **Prompt 103:** I recorded the browser limitation and the skipped optional sections.
+
+**What went sideways:**
+- **A Python heredoc wrote a literal `\n` into the import line in `accounts/services.py`**, so Ruff and pytest reported a `SyntaxError`. The line was corrected.
+- **The same script failed to decode `templates/accounts/employee_detail.html`.** It read the file as cp1252, and the template has a non-ASCII "·". The edit was redone as UTF-8, and `services.py` and the "A–Z" in `views.py` were checked intact. Both corrections were accepted in prompt 100.
+- **Test setup:** importing fixtures between test files tripped Ruff `F811`, so the shared fixtures moved to `accounts/tests/conftest.py`. The admin form helper first left out `must_change_password` and `hire_date`, which would have cleared them, and was fixed. A redundant `or True` assertion and an unused argument were removed.
+- **Wording:** the confirmation page first said the employee is "signed out of every device". It was reworded to "any device where they're already signed in loses access immediately".
+- **Runtime:** some mid-phase full-suite runs took about two minutes. Later runs took 28–39 seconds with no change, so the slowdown was most likely load on the machine. No optimization was done.
+
+**Known limitations and deferred work:**
+- Ending sign-ins decodes every unexpired session row. That's fine at TeamTrack's size, but a much larger deployment would need a per-user record of sessions. The docstring and README say so.
+- A session cancelled because cleanup removed its last attendee keeps no attendee, so its history doesn't show who was booked. This was accepted as consistent with the PRD.
+- Deactivating a supervisor's account doesn't reassign or cancel the sessions they own. This was accepted as outside the approved scope.
+- Two-browser sign-in ending is verified by automated tests only.
+- **Manual verification limitation:** the P8 goal, coaching record and training assignment from checklist steps B3–B5 don't exist in the database. History preservation for `p8test` therefore wasn't verified manually against dedicated records. It is covered by automated tests: `test_supervisor_deactivates_own_employee_after_confirming` (snapshots every coaching record, assignment, goal and progress update), `test_reactivation_in_admin_restores_sign_in_but_not_bookings` and `test_after_admin_transfer_access_follows_the_new_supervisor`. The records weren't recreated and the checks weren't repeated, as approved in the finalization approval.
+- The seed's "Ticket triage drill" conflict stays until the Phase 10 review decides what to do with session 4.
+- Phase 10's demo-readiness review should include `rhale`, `p8test`, sessions 18–23 with Riley's two remaining bookings, and the open questions above (the stored name, and the missing P8 history records). Nothing is changed without approval.
+- `django_tailwind_cli.W002` still prints on every `manage.py` command, unsilenced on purpose.
+- The calendar is Phase 9.
+
+---
+
 ## 2026-12-11: Phase 7, uptraining sessions and attendance (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

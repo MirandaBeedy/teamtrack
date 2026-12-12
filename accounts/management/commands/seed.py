@@ -106,6 +106,19 @@ EMPLOYEES = [
         "hire_date": date(2025, 4, 21),
         "supervisor": "pnatarajan",
     },
+    # Phase 8: a former team member, created deactivated. Shows the
+    # directory's Inactive filter; only an administrator can reactivate.
+    {
+        "username": "rhale",
+        "first_name": "Rowan",
+        "last_name": "Hale",
+        "employee_id": "TT-3004",
+        "job_title": "Shipping Clerk",
+        "department": "Operations",
+        "hire_date": date(2021, 7, 12),
+        "supervisor": "pnatarajan",
+        "is_active": False,
+    },
 ]
 
 # Phase 2: enough extra people on Morgan Reyes's team (27 in all) to page the
@@ -261,6 +274,7 @@ class Command(BaseCommand):
             first_name=spec["first_name"],
             last_name=spec["last_name"],
             email=f"{username}@example.com",
+            is_active=spec.get("is_active", True),
         )
         user.set_password(DEMO_PASSWORD)
         profile = Profile(

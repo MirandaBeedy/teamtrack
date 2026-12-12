@@ -124,3 +124,20 @@ def test_seed_gives_one_team_enough_people_to_page_the_directory():
     team = Profile.objects.filter(supervisor__username="mreyes")
     assert team.count() > 25
     assert team.values("department").distinct().count() >= 3
+
+
+@pytest.mark.django_db
+def test_seed_adds_one_deactivated_employee_and_leaves_a_reactivated_one_alone():
+    run_seed()
+
+    rowan = User.objects.get(username="rhale")
+    assert not rowan.is_active
+    assert rowan.profile.employee_id == "TT-3004"
+    assert rowan.profile.supervisor.username == "pnatarajan"
+    assert User.objects.filter(is_active=False).count() == 1
+
+    # Reactivated by an administrator: a later seed run leaves it active.
+    User.objects.filter(pk=rowan.pk).update(is_active=True)
+    run_seed()
+    rowan.refresh_from_db()
+    assert rowan.is_active

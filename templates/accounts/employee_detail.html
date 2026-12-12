@@ -25,6 +25,9 @@
     {% if can_manage %}
       <div class="flex gap-2">
         <a href="{% url 'employees:reset_password' employee.pk %}" class="btn btn-outline btn-warning btn-sm">Reset password</a>
+        {% if employee.is_active %}
+          <a href="{% url 'employees:deactivate' employee.pk %}" class="btn btn-outline btn-error btn-sm">Deactivate</a>
+        {% endif %}
       </div>
     {% endif %}
   </div>

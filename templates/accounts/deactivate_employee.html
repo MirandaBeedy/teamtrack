@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Deactivate employee · TeamTrack{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-lg">
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h1 class="card-title text-2xl">Deactivate {{ employee.get_full_name|default:employee.username }}?</h1>
+        <ul class="list-disc space-y-1 pl-5">
+          <li>They can no longer sign in, and any device where they're already signed in loses access immediately.</li>
+          <li>They're removed from upcoming sessions that haven't started. A session left with no attendees is cancelled and kept in history.</li>
+          <li>Their coaching records, training, goals and past sessions are kept. You can still review them through the directory's Inactive filter.</li>
+          <li>Only an administrator can reactivate the account.</li>
+        </ul>
+        <form method="post" action="{% url 'employees:deactivate' employee.pk %}" class="mt-4 flex gap-2">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-error">Deactivate</button>
+          <a href="{% url 'employees:detail' employee.pk %}" class="btn btn-ghost">Cancel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

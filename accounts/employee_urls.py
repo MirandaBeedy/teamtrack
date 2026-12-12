@@ -13,4 +13,9 @@ urlpatterns = [
         views.ResetPasswordView.as_view(),
         name="reset_password",
     ),
+    path(
+        "<int:pk>/deactivate/",
+        views.DeactivateEmployeeView.as_view(),
+        name="deactivate",
+    ),
 ]

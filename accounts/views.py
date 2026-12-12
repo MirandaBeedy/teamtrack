@@ -303,6 +303,52 @@ class ResetPasswordView(ProfileRequiredMixin, View):
         return temporary_password_response(request, employee, password, created=False)
 
 
+class DeactivateEmployeeView(ProfileRequiredMixin, View):
+    """Deactivate one of the supervisor's employees, after confirmation.
+
+    GET shows the confirmation page and changes nothing; only POST (with
+    CSRF protection) deactivates. Out-of-scope employees return 404;
+    employees (even for themselves) get 403. There is no reactivate action:
+    only an administrator can reactivate, in Django admin.
+    """
+
+    def get_employee(self):
+        employee = get_object_or_404(
+            visible_employees(self.request.user), pk=self.kwargs["pk"]
+        )
+        require_supervisor(self.request)
+        return employee
+
+    def already_inactive(self, employee):
+        messages.info(
+            self.request,
+            f"{employee.get_full_name() or employee.username} is already "
+            "deactivated. Only an administrator can reactivate an account.",
+        )
+        return redirect("employees:detail", pk=employee.pk)
+
+    def get(self, request, *args, **kwargs):
+        employee = self.get_employee()
+        if not employee.is_active:
+            return self.already_inactive(employee)
+        return render(
+            request, "accounts/deactivate_employee.html", {"employee": employee}
+        )
+
+    def post(self, request, *args, **kwargs):
+        employee = self.get_employee()
+        try:
+            services.deactivate_employee(employee, request.user)
+        except services.EmployeeAlreadyInactive:
+            return self.already_inactive(employee)
+        messages.success(
+            request,
+            f"{employee.get_full_name() or employee.username} has been "
+            "deactivated and can no longer sign in.",
+        )
+        return redirect("employees:detail", pk=employee.pk)
+
+
 def csrf_failure(request, reason=""):
     """Friendly page for a refused CSRF check (settings.CSRF_FAILURE_VIEW).
 
