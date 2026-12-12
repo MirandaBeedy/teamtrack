@@ -144,3 +144,31 @@ def make_goal(employee, created_by, **fields):
     goal.full_clean()
     goal.save()
     return goal
+
+
+def make_session(supervisor, attendees, start, end, **fields):
+    """Create a validated session directly, bypassing the services.
+
+    Skips the overlap check and the no-past-start rule, so tests can set up
+    any existing booking. A cancelled ``status`` also gets a cancel time.
+    """
+    from django.utils import timezone
+
+    from scheduling.models import SessionAttendee, TrainingSession
+
+    values = {
+        "title": "Escalation practice",
+        "location": "Room 2B",
+        "status": TrainingSession.Status.SCHEDULED,
+        **fields,
+    }
+    if values["status"] == TrainingSession.Status.CANCELLED:
+        values.setdefault("cancelled_at", timezone.now())
+    session = TrainingSession(supervisor=supervisor, start=start, end=end, **values)
+    session.full_clean()
+    session.save()
+    for employee in attendees:
+        attendee = SessionAttendee(session=session, employee=employee)
+        attendee.full_clean()
+        attendee.save()
+    return session

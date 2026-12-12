@@ -1,0 +1,46 @@
+{% load scheduling_tags %}
+{# Expects: sessions (with attendee_count and prefetched attendees). Optional: attendance_label + each session's my_attendance / my_attendance_label. #}
+<div class="overflow-x-auto">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>When (Central)</th>
+        <th>Session</th>
+        <th>Type</th>
+        <th>Attendees</th>
+        <th>Location</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for session in sessions %}
+        <tr class="hover:bg-base-200 align-top">
+          <td>{% include "scheduling/_session_when.html" %}</td>
+          <td>
+            <a href="{% url 'scheduling:detail' session.pk %}" class="link link-primary {% if session.is_cancelled %}line-through{% endif %}">{{ session.title }}</a>
+          </td>
+          <td>{% include "scheduling/_type_badge.html" %}</td>
+          <td class="text-sm">
+            {% for attendee in session.attendees.all %}{{ attendee.employee.get_full_name|default:attendee.employee.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
+          </td>
+          <td class="text-sm">{{ session.location|location_display }}</td>
+          <td class="space-y-1">
+            {% if session.is_cancelled %}
+              <span class="badge badge-soft badge-neutral">Cancelled</span>
+            {% elif session.has_ended %}
+              <span class="badge badge-soft badge-ghost">Ended</span>
+            {% else %}
+              <span class="badge badge-soft badge-info">Scheduled</span>
+            {% endif %}
+            {% if session.show_needs_attendance %}
+              <span class="badge badge-soft badge-warning" data-needs-attendance>Record attendance</span>
+            {% endif %}
+            {% if session.my_attendance and session.has_ended and not session.is_cancelled %}
+              <div class="text-xs text-base-content/70">{{ attendance_label|default:"You" }}: {% include "scheduling/_attendance_badge.html" with value=session.my_attendance label=session.my_attendance_label %}</div>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

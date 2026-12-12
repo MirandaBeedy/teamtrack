@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load scheduling_tags %}
+
+{% block title %}{{ session.title }} · TeamTrack{% endblock %}
+
+{% block content %}
+  <a href="{% url 'scheduling:list' %}" class="link link-hover text-sm">← Sessions</a>
+
+  <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-bold {% if session.is_cancelled %}line-through{% endif %}">{{ session.title }}</h1>
+      <p class="mt-1 flex flex-wrap gap-1">
+        {% include "scheduling/_type_badge.html" %}
+        {% if session.is_cancelled %}
+          <span class="badge badge-soft badge-neutral">Cancelled</span>
+        {% elif session.has_ended %}
+          <span class="badge badge-soft badge-ghost">Ended</span>
+        {% else %}
+          <span class="badge badge-soft badge-info">Scheduled</span>
+        {% endif %}
+      </p>
+    </div>
+    {% if is_owner %}
+      <div class="flex flex-wrap gap-2">
+        {% if can_record_attendance %}
+          <a href="{% url 'scheduling:attendance' session.pk %}" class="btn btn-primary btn-sm">Record attendance</a>
+        {% endif %}
+        {% if can_edit %}
+          <a href="{% url 'scheduling:edit' session.pk %}" class="btn btn-outline btn-sm">Edit session</a>
+          <a href="{% url 'scheduling:cancel' session.pk %}" class="btn btn-outline btn-error btn-sm">Cancel session</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  {% if session.is_cancelled %}
+    <div class="alert alert-soft mt-4" role="status">
+      <span>Cancelled {{ session.cancelled_at|date:"F j, Y, g:i A" }} (Central). It stays in the history.</span>
+    </div>
+  {% endif %}
+
+  <div class="card mt-6 bg-base-100 shadow-sm">
+    <div class="card-body">
+      <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <div><dt class="text-sm text-base-content/70">Date</dt><dd>{{ session.start|date:"l, F j, Y" }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Time</dt><dd>{{ session.start|date:"g:i A" }} – {{ session.end|date:"g:i A" }} (Central)</dd></div>
+        <div><dt class="text-sm text-base-content/70">Location or meeting link</dt><dd>{{ session.location|location_display }}</dd></div>
+        <div><dt class="text-sm text-base-content/70">Scheduled by</dt><dd>{{ session.supervisor.get_full_name|default:session.supervisor.username }}</dd></div>
+        <div>
+          <dt class="text-sm text-base-content/70">Linked course</dt>
+          <dd>{% if session.course %}<a href="{% url 'training:course_detail' session.course.pk %}" class="link link-primary">{{ session.course.title }}</a>{% else %}—{% endif %}</dd>
+        </div>
+      </dl>
+      <h2 class="mt-4 font-semibold">Notes</h2>
+      <p class="whitespace-pre-line">{{ session.notes|default:"—" }}</p>
+    </div>
+  </div>
+
+  <div class="card mt-6 bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title">Attendees ({{ attendee_rows|length }})</h2>
+      <ul class="divide-y divide-base-200">
+        {% for row in attendee_rows %}
+          <li class="flex items-center justify-between gap-4 py-2">
+            <span>{{ row.attendee.employee.get_full_name|default:row.attendee.employee.username }}{% if row.attendee.employee == user %} (you){% endif %}</span>
+            {% if row.show_status %}
+              {% include "scheduling/_attendance_badge.html" with value=row.attendee.attendance label=row.attendee.get_attendance_display %}
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endblock %}

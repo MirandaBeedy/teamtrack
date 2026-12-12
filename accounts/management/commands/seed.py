@@ -14,6 +14,7 @@ from django.db import transaction
 from accounts.models import Profile
 from coaching.demo import seed_coaching
 from goals.demo import seed_goals
+from scheduling.demo import seed_sessions
 from training.demo import seed_assignments, seed_courses
 
 User = get_user_model()
@@ -185,6 +186,7 @@ class Command(BaseCommand):
             courses = seed_courses(self.usable_supervisors)
             assignments = seed_assignments(usable_accounts)
             goals = seed_goals(usable_accounts)
+            sessions = seed_sessions(usable_accounts)
 
         for message in self.conflicts:
             self.stderr.write(self.style.WARNING(f"Conflict: {message}"))
@@ -199,6 +201,7 @@ class Command(BaseCommand):
         self._report("Training courses", *courses)
         self._report("Training assignments", *assignments)
         self._report("Development goals", *goals)
+        self._report("Uptraining sessions", *sessions)
 
     def _report(self, name, created, present, conflicts):
         for message in conflicts:

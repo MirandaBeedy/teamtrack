@@ -5,10 +5,12 @@ development goals and uptraining sessions, and employees see and act on their
 own records. Requirements are in `prd/teamtrack.md`, and the phase plan is in
 `plans/teamtrack.md`.
 
-**Status:** Phases 1–6 complete: sign-in and profiles; onboarding, passwords,
+**Status:** Phases 1–7 complete: sign-in and profiles; onboarding, passwords,
 the employee directory and profile pages; the coaching workflow; the training
-catalog with protected course materials; training assignments; and development
-goals with progress updates.
+catalog with protected course materials; training assignments; development
+goals with progress updates; and uptraining sessions with attendance. Next is
+Phase 8 (deactivation and transfers), then the calendar (Phase 9) and the
+dashboards (Phase 10).
 
 ## Requirements
 
@@ -122,6 +124,31 @@ first created:
 Goals are matched by employee and title. An existing goal is left alone, so a
 second run never adds updates or changes a status.
 
+`seed` also adds 12 fictional uptraining sessions, each owned by the
+supervisor of its attendees. Dates are relative to the day the session is first
+created (the table shows a first run on Friday, December 11, 2026), and times
+are Central:
+
+| Session                      | Owner           | When                   | Attendees                                | Seeded state |
+|------------------------------|-----------------|------------------------|------------------------------------------|--------------|
+| Call wrap-up refresher       | Morgan Reyes    | −6 days, 9–10 AM       | Jordan Ellis                             | Ended: Attended |
+| Escalation handling workshop | Morgan Reyes    | −3 days, 1–2:30 PM     | Jordan Ellis, Casey Brooks, Taylor Nguyen, Blake Kim | Ended: Attended, Absent, Excused, Pending (needs attendance) |
+| Knowledge base style review  | Morgan Reyes    | −1 day, 10–11 AM       | Taylor Nguyen                            | Ended: Pending (needs attendance), meeting link |
+| Ticket triage drill          | Morgan Reyes    | +2 days, 9–10 AM       | Jordan Ellis, Casey Brooks               | Scheduled (busy day) |
+| Quality call review          | Morgan Reyes    | +2 days, 10–11 AM      | Drew Carter                              | Scheduled (busy day, back-to-back with the drill) |
+| New tools walkthrough        | Morgan Reyes    | +2 days, 1–2 PM        | Blake Kim, Finley Morales, Harper Sato   | Scheduled (busy day), meeting link |
+| Reporting queries coaching   | Morgan Reyes    | +5 days, 10–11 AM      | Casey Brooks                             | Cancelled |
+| Remote headset setup         | Morgan Reyes    | +8 days, 3–3:30 PM     | Indigo Whitfield                         | Scheduled, meeting link |
+| Dock safety walkthrough      | Priya Natarajan | −4 days, 8–9 AM        | Riley Okafor, Avery Lindqvist, Sam Delgado | Ended: Attended, Attended, Absent |
+| Maintenance log review       | Priya Natarajan | +1 day, 2–2:30 PM      | Sam Delgado                              | Scheduled, meeting link |
+| Cycle count practice         | Priya Natarajan | +3 days, 9–10 AM       | Avery Lindqvist                          | Scheduled |
+| Forklift refresher practical | Priya Natarajan | +6 days, 1–3 PM        | Riley Okafor, Sam Delgado                | Cancelled |
+
+Sessions are matched by owner and title. An existing session is left alone,
+so a second run never changes a time, an attendee or an attendance status. A
+demo session that would overlap a session you've added yourself is skipped
+and reported as a conflict instead of double-booking anyone.
+
 `seed` is safe to run again. It creates only missing demo data and never
 changes, resets or deletes existing rows, including demo accounts you've
 edited. If a demo username or employee ID is already used by a different
@@ -133,7 +160,8 @@ the summary line counts it as skipped.
 - The course catalog at `/training/courses/` is shared. Every signed-in user
   with a TeamTrack profile can browse it and download course materials.
   Supervisors add courses. Only the supervisor who created a course can edit
-  or delete it, and a course that has training assignments can't be deleted.
+  or delete it, and a course that has training assignments or is linked to
+  uptraining sessions can't be deleted.
 - Material files are stored in `protected_media/` (git-ignored, created on the
   first upload), outside any public media or static folder. No URL serves
   that folder. Files are downloaded only through
@@ -215,15 +243,76 @@ the summary line counts it as skipped.
 - Navigation: "Goals" (supervisors) or "My goals" (employees) opens the goal
   list. "New goal" on an employee's Goals tab preselects that employee.
 
+## Uptraining sessions
+
+- **Scheduling:** supervisors schedule sessions for their own active employees
+  at `/sessions/new/`, with a title, a date, start and end times, a location
+  or meeting link, at least one attendee, an optional linked course and
+  optional notes. One attendee makes an individual session, more make a group.
+  This is calculated, never stored. `?date=YYYY-MM-DD` (today or later) and
+  `?employee=<id>` prefill the form, and an employee's Sessions tab has a
+  "Schedule session" button.
+- **Times:** dates and times are read as Central time (America/Chicago). The
+  end must be after the start, and the start must be in the future, checked on
+  the server when the session is saved. A time that doesn't exist because the
+  clocks spring forward (for example 2:30 AM on March 14, 2027) or happens
+  twice because they fall back (1:30 AM on November 7, 2027) is refused with a
+  message instead of being guessed.
+- **Conflicts:** nobody can be double-booked. A session that starts before
+  another active session ends and ends after it starts is refused if it would
+  overlap the supervisor's own sessions or any attendee's sessions, including
+  sessions booked by another supervisor. Back-to-back sessions are fine, and
+  cancelled sessions never conflict. Each conflict gets its own message naming
+  the other session and its time, never its location, notes or other attendees.
+- **Editing and cancelling:** only the owning supervisor can edit or cancel a
+  session, and only before it starts. Editing can change the time and the
+  attendees, with the same checks. Cancelling asks for confirmation and keeps
+  the session and its attendees in the history, crossed out and labelled
+  "Cancelled". A cancelled session can't be edited, cancelled again or have
+  attendance recorded.
+- **Attendance:** every attendee starts as Pending. From the moment a session
+  ends, its owner can record or correct each attendee as Attended, Absent or
+  Excused at `/sessions/<id>/attendance/`. Linking a course describes the
+  session only and never completes an assignment.
+- **Privacy:** the owner sees every attendance status. An employee sees the
+  names of the other attendees but only their own status. A supervisor viewing
+  a session because one of their current employees attends it (for example
+  after a transfer) sees it read-only, with only their own employees' statuses.
+  This applies to the list, the detail page and the profile's Sessions tab,
+  including badges, counts and the page source.
+- **Meeting links:** a location that's a valid `http` or `https` URL becomes a
+  link that opens in a new tab. Anything else, such as `javascript:alert(1)`,
+  is shown as plain text.
+- **Access:** a session outside your scope returns 404. A forbidden action in
+  scope returns 403: an employee scheduling or recording attendance, a
+  non-owner using a control, editing or cancelling a session that has started
+  or is cancelled, or recording attendance before the end. Every change is a
+  POST and is checked again on the server inside its transaction.
+- `/sessions/` lists sessions in your scope, filtered by query parameters:
+  `show=upcoming` (default), `past`, `cancelled`, `needs_attendance`
+  (supervisors only: their own ended sessions with a Pending attendee) or
+  `all`; `type=individual` or `group`; and `employee=<id>`. It shows 25 per
+  page. Ended sessions with a Pending attendee get a "Record attendance" badge
+  for their owner. The employee profile's Sessions tab shows that employee's
+  sessions.
+- Navigation: "Sessions" (supervisors) or "My sessions" (employees) opens the
+  session list.
+
 ## Known limitations and deferred work
 
 - The navigation menu wraps to a second line on windows about 1280 px wide, and
   to a third at about 1024 px. It stays usable. The cleanup is reserved for
   Phase 10.
-- Uptraining sessions (Phase 7), the deactivation and transfer workflows
-  (Phase 8), the calendar (Phase 9) and the real dashboards (Phase 10) aren't
-  built yet. An administrator can already change an employee's supervisor in
-  admin, and access to the employee's records moves right away.
+- The deactivation and transfer workflows (Phase 8), the calendar (Phase 9)
+  and the real dashboards (Phase 10) aren't built yet. An administrator can
+  already change an employee's supervisor in admin, and access to the
+  employee's records moves right away. Until Phase 8, a transferred or
+  deactivated employee stays on their future sessions, and those sessions
+  still block the time.
+- The Phase 10 demo-readiness review will list manually created test records
+  in the development database (such as goal #13's placeholder updates and the
+  Phase 7 browser-test records, including session 15, an additional
+  valid-time record found during reconciliation) and change or remove them only with approval.
 - Django's system check prints the `django_tailwind_cli.W002` deprecation
   warning on every `manage.py` command. See the setup compatibility checks below.
 

@@ -33,6 +33,7 @@
               <li><a href="{% url 'training:course_list' %}" {% if view_name|slice:":16" == "training:course_" %}class="menu-active" aria-current="page"{% endif %}>Training catalog</a></li>
               <li><a href="{% url 'training:assignment_list' %}" {% if view_name == "training:assign" or view_name|slice:":20" == "training:assignment_" %}class="menu-active" aria-current="page"{% endif %}>{% if user.profile.role == "supervisor" %}Assignments{% else %}My training{% endif %}</a></li>
               <li><a href="{% url 'goals:list' %}" {% if request.resolver_match.app_name == "goals" %}class="menu-active" aria-current="page"{% endif %}>{% if user.profile.role == "supervisor" %}Goals{% else %}My goals{% endif %}</a></li>
+              <li><a href="{% url 'scheduling:list' %}" {% if request.resolver_match.app_name == "scheduling" %}class="menu-active" aria-current="page"{% endif %}>{% if user.profile.role == "supervisor" %}Sessions{% else %}My sessions{% endif %}</a></li>
             </ul>
             {% endwith %}
           {% endif %}

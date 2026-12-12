@@ -24,7 +24,7 @@ from .storage import protected_storage
 
 
 class CourseInUse(Exception):
-    """The course has assignments, so it can't be deleted."""
+    """Assignments or linked sessions protect the course from deletion."""
 
 
 def refuse_unless_creator(course, user):
@@ -85,8 +85,8 @@ def save_course(course, *, creator=None):
 def delete_course(course):
     """Delete a course and then its material file.
 
-    Raises ``CourseInUse`` when assignments protect the course; the course
-    and its file are left exactly as they were.
+    Raises ``CourseInUse`` when assignments or linked sessions protect the
+    course; the course and its file are left exactly as they were.
     """
     material_name = course.material.name
     try:
@@ -94,9 +94,13 @@ def delete_course(course):
             course.delete()
             _delete_file_after_commit(material_name)
     except ProtectedError as error:
-        raise CourseInUse(
-            "This course has training assignments, so it can't be deleted."
-        ) from error
+        if course.assignments.exists():
+            message = "This course has training assignments, so it can't be deleted."
+        else:
+            message = (
+                "This course is linked to uptraining sessions, so it can't be deleted."
+            )
+        raise CourseInUse(message) from error
 
 
 @dataclass

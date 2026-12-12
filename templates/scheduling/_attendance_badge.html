@@ -1,0 +1,2 @@
+{# Expects: value, label. Attendance as text plus colour, never colour alone. #}
+<span class="badge badge-soft badge-sm {% if value == 'attended' %}badge-success{% elif value == 'absent' %}badge-error{% elif value == 'excused' %}badge-info{% else %}badge-warning{% endif %}">{{ label }}</span>

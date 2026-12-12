@@ -4,6 +4,376 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-11: Phase 7, uptraining sessions and attendance (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 7 of the approved plan: scheduling individual and group uptraining sessions with conflict checks for the supervisor and every attendee, Central time and daylight saving validation, editing and cancelling before a session starts, recording attendance after it ends, attendance privacy, the filtered session list, the profile's Sessions tab, safe meeting links, course deletion protection and seed sessions. Use TDD for the three approved behaviors, then pass every gate.
+**Continues from** prompt 84 of the previous entry (same day, after `/clear`). The numbering continues so no prompt is logged twice. Prompt 85 ended the Phase 6 session after its entry was written.
+
+### Prompts (in order, verbatim)
+
+**85. Approve the Phase 6 commit and push (carried over from the previous session)**
+
+> Approved. The Phase 6 implementation, automated checks and manual browser verification results are accepted.
+>
+> Before committing:
+>
+> - Preserve the actual development database and all nine progress updates on Goal #13. Do not delete, modify or reset the manual testing data.
+> - Retain the factual clarification in PROMPTS.md regarding the discrepancy between the reported sample notes and the actual stored progress updates.
+> - Add the deferred navigation wrapping and responsive layout improvements to the Phase 10 section of plans/teamtrack.md so they are explicitly included in the implementation plan.
+> - Add a Phase 10 demo-readiness review of manually created test data and placeholder content. Do not perform that cleanup now.
+> - Retain the known W002 warning unchanged.
+> - Keep the optional manual employee transfer verification deferred to Phase 8.
+>
+> After these documentation updates, review the final diff and commit all intended Phase 6 files, including the updated plan, using your proposed commit message. Push the commit to origin/main.
+>
+> Confirm:
+> - Final automated test count.
+> - Final committed file count.
+> - Commit hash.
+> - Successful push to GitHub.
+> - Local and remote main branches are synchronized.
+> - Working tree is clean.
+> - No databases, backups, protected uploads, secrets, temporary files or generated assets were committed.
+>
+> Do not begin Phase 7. Stop and wait for my instructions.
+
+**86. Start Phase 7**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 7
+
+**87. Approve the TDD behaviors and design, add clarifications and start the first RED test**
+
+> Approved. Proceed with all three proposed TDD behaviors and the proposed Phase 7 design choices.
+>
+> Additional implementation clarifications:
+>
+> **Scheduling and conflict prevention**
+> - Check scheduling conflicts for both the session's owning supervisor and every selected attendee, including conflicting sessions owned by another supervisor.
+> - Use the exact overlap condition: proposed start < existing end AND proposed end > existing start.
+> - Allow back-to-back sessions.
+> - Ignore cancelled sessions when checking conflicts.
+> - Exclude the session being edited from its own conflict check.
+> - Validate all selected attendees as active employees currently assigned to the owning supervisor before creating or editing a session.
+> - Require at least one attendee and prevent duplicate attendee records.
+> - Perform conflict checks and related writes inside the same atomic service transaction.
+> - Provide useful conflict validation messages without exposing confidential information from sessions outside the requesting supervisor's authorized scope.
+>
+> **Date and time validation**
+> - Interpret entered dates and times in America/Chicago.
+> - Require the end time to be strictly after the start time.
+> - Reject invalid or ambiguous local times associated with daylight saving time transitions rather than silently interpreting them incorrectly.
+> - Enforce the future-start requirement server-side for normal creation and editing.
+> - Keep allow_past=True restricted to internal seed usage.
+> - Recheck session state and current time inside service transactions so stale forms cannot bypass editing, cancellation or attendance restrictions.
+>
+> **Attendance and permissions**
+> - New attendee records default to Pending.
+> - Attendance recording is permitted exactly at or after the session's end, never before and never for cancelled sessions.
+> - Only the owning supervisor can record or correct attendance.
+> - Employees must never see another attendee's attendance status, including through lists, profile tabs, detail pages, partials, filters or summary counts.
+> - A non-owning supervisor viewing a transferred employee's session history has read-only access and may see attendance statuses only for their own current employees.
+> - Preserve session ownership and historical attendee records when an employee transfers. The full future-session transfer and deactivation cleanup workflows remain reserved for Phase 8.
+> - Use POST requests for all state-changing actions and enforce permissions server-side.
+>
+> **Additional requirements**
+> - Safely render meeting links. Only valid HTTP or HTTPS URLs should become clickable links; other location text should remain plain text.
+> - Keep cancelled sessions and their historical attendee records.
+> - Follow existing pagination, filter preservation, access-control, validation and template patterns.
+> - Keep seed data fictional, idempotent and non-destructive.
+> - Back up the existing development database outside the repository before applying migrations and seeding.
+> - Preserve all existing development data, including the Phase 6 manual verification records.
+> - Leave the navigation wrapping cleanup deferred to Phase 10 as documented.
+>
+> These clarifications should remain consistent with the approved PRD and implementation plan. If any conflict with an explicit requirement, identify it before implementing.
+>
+> Begin with the minimum model and service scaffolding necessary for the first TDD behavior: scheduling overlap prevention.
+>
+> Write and run the RED tests for Behavior 1. Confirm they fail for the intended missing business behavior rather than missing imports, URLs or unrelated errors.
+>
+> Report the test cases, actual failure evidence and regression results, then stop and wait for my approval before implementing GREEN. Do not proceed to Behavior 2 yet.
+
+**88. Approve RED for overlap prevention and start behavior 2**
+
+> Approved. The Behavior 1 RED tests correctly define the expected scheduling conflict behavior, and the failure evidence is accepted.
+>
+> Implement find_conflicts() to make Behavior 1 GREEN.
+>
+> Ensure that:
+> - The exact overlap condition is used.
+> - Both supervisor and attendee conflicts are checked.
+> - Back-to-back sessions remain allowed.
+> - Cancelled sessions are excluded.
+> - The session being edited is excluded from its own conflict check.
+> - Conflicting attendees receive individual, useful validation messages.
+> - Conflict messages name the conflicting session and time when authorized, without exposing unrelated attendee information, location or notes.
+> - Out-of-scope conflict messages remain generic.
+> - Failed creation or editing leaves all existing session and attendee records unchanged.
+> - Conflict checks and writes remain within the same atomic transaction.
+>
+> Do not weaken the approved tests to achieve GREEN.
+>
+> Run all 14 Behavior 1 tests, the complete regression suite, and Ruff formatting and lint checks.
+>
+> If Behavior 1 is GREEN and all regression checks pass, proceed to writing and running the RED tests for Behavior 2: attendance timing and cancelled-session restrictions.
+>
+> Behavior 2 must verify:
+> - Attendance recording is refused before the session ends, including while it is in progress.
+> - Attendance recording is permitted exactly at the session's end and afterward.
+> - Attendance recording and corrections are refused for cancelled sessions.
+> - Refused requests leave existing attendance records unchanged.
+> - Only the owning supervisor can record or correct attendance.
+> - Crafted POST requests cannot bypass these restrictions.
+>
+> Report Behavior 1 GREEN results and Behavior 2 RED failure evidence, including the full regression results.
+>
+> Stop and wait for approval before implementing Behavior 2 GREEN. Do not commit, push or begin another phase.
+
+**89. Approve RED for attendance timing and start behavior 3**
+
+> Approved. Behavior 1 GREEN is accepted, and the Behavior 2 RED tests correctly define the expected attendance restrictions.
+>
+> Implement Behavior 2 GREEN.
+>
+> Ensure that:
+> - Only the owning supervisor with a valid supervisor role can record or correct attendance.
+> - Attendance is refused before the session's end, including while the session is in progress.
+> - Attendance is permitted exactly at the session's end and afterward.
+> - Cancelled sessions never permit attendance recording or corrections.
+> - Both GET and POST requests enforce the applicable ownership, timing and cancelled-session restrictions.
+> - The service re-reads the session and checks permissions, current time and session state inside the atomic transaction before writing.
+> - Refused requests leave all existing attendance records unchanged.
+> - Attendance corrections remain permitted for eligible sessions.
+> - Invalid attendance values and attendee IDs cannot cause partial writes or modify records belonging to another session.
+> - Out-of-scope sessions return 404, while forbidden actions on visible sessions return 403.
+>
+> Ensure the crafted GET and POST assertions are both exercised successfully during GREEN. Do not weaken the approved tests.
+>
+> Run all 13 Behavior 2 tests, the complete regression suite, and Ruff formatting and lint checks.
+>
+> If Behavior 2 is GREEN and all regression checks pass, proceed to writing and running the RED tests for Behavior 3: attendance privacy.
+>
+> Behavior 3 must verify:
+> - Employees can see their own attendance status but never another attendee's status.
+> - Attendee names remain visible as approved.
+> - The owning supervisor can see all attendance statuses.
+> - A non-owning supervisor viewing a transferred employee's session history can see only the attendance statuses of their own current employees.
+> - Privacy restrictions apply to session details, session lists, employee profile tabs and any relevant partial responses.
+> - Employees cannot infer other attendees' attendance statuses through needs-attendance filters, badges, summary counts, hidden HTML or form fields.
+> - Employees and non-owning supervisors do not receive unauthorized attendance controls.
+>
+> Report Behavior 2 GREEN results and Behavior 3 RED failure evidence, including the full regression results.
+>
+> Stop and wait for approval before implementing Behavior 3 GREEN. Do not commit, push or begin another phase.
+
+**90. Approve RED for attendance privacy and finish Phase 7**
+
+> Approved. Behavior 2 GREEN is accepted, and the Behavior 3 RED tests correctly define the expected attendance privacy behavior. The documented test corrections and profile-tab counting fix are also accepted.
+>
+> Implement Behavior 3 GREEN.
+>
+> Ensure that:
+> - The owning supervisor can see every attendee's attendance status.
+> - Employees can see their own attendance status but never another attendee's status.
+> - A non-owning supervisor can see attendance statuses only for their own current employees within sessions they are authorized to view.
+> - Attendee names remain visible as previously approved.
+> - Only the owning supervisor receives Edit, Cancel and Record attendance controls, subject to the applicable session state and timing restrictions.
+> - Employees do not receive the needs-attendance filter option.
+> - A crafted employee request using show=needs_attendance falls back to an authorized filter without revealing other attendees' attendance information.
+> - The supervisor needs-attendance filter includes only sessions owned by that supervisor that have ended, are not cancelled and have at least one Pending attendee.
+> - Needs-attendance badges and aggregate attendance information do not reveal unrelated employees' statuses.
+> - Privacy is enforced consistently across session details, lists, employee profile tabs and any shared templates or partial responses.
+> - Hidden HTML, form fields, attributes and response content do not expose unauthorized attendance statuses.
+> - Server-side authorization remains enforced independently of whether controls are visible.
+> - Shared visibility and display helpers are suitable for reuse during Phases 9 and 10.
+>
+> Do not weaken the approved tests to achieve GREEN.
+>
+> Run all 18 Behavior 3 tests and the full regression suite. Confirm all 503 existing tests pass before proceeding.
+>
+> Once Behavior 3 is GREEN, complete the remaining Phase 7 implementation according to the approved PRD, plan and design decisions.
+>
+> Include regular automated coverage for:
+> - Session creation, required fields and attendee validation.
+> - Future-start and end-time validation.
+> - Central Time and daylight saving time validation.
+> - Date and employee prefilling.
+> - Session editing, rescheduling and attendee changes.
+> - Cancellation, repeated cancellation and stale requests.
+> - Preservation of cancelled session history.
+> - Individual and group classification.
+> - List filters, pagination and employee scoping, including crafted out-of-scope employee filters.
+> - Safe meeting-link rendering.
+> - Course deletion protection for linked sessions.
+> - Unauthorized direct URL and POST access.
+> - Idempotent, non-destructive seed data.
+>
+> Verify the existing database backup before applying migrations. Preserve all existing development records and manual testing data. Create fictional demonstration sessions covering individual, group, past, future, cancelled, back-to-back, busy-day and mixed attendance scenarios. Verify that running seed twice does not overwrite existing records or create duplicates.
+>
+> Run all project gates, apply migrations, rebuild Tailwind CSS and confirm the pages render successfully.
+>
+> Provide a complete Phase 7 implementation report including:
+> - All three TDD RED and GREEN results.
+> - Final automated test count and gate results.
+> - Models, constraints, services, permissions, routes and templates implemented.
+> - Database preservation and seed idempotency verification.
+> - A demo session table containing session IDs, titles, dates, times, owning supervisors, attendees, attendance statuses and cancellation states.
+> - Detailed manual browser verification instructions with exact URLs, login accounts, sample inputs and expected results.
+> - Any limitations, unresolved issues or deferred work.
+>
+> Do not mark manual browser verification as completed. I will perform those tests myself.
+>
+> Do not commit, push or begin Phase 8. Stop and wait for my review.
+
+**91. Report the browser verification results and request the session log, README and final review**
+
+> Phase 7 manual browser verification is complete. All 25 required test scenarios were completed successfully, subject to the documented verification limitation below.
+>
+> Please finalize Phase 7 documentation and quality verification. Do not commit, push, or begin Phase 8 until I review and approve your final report.
+>
+> **Manual browser verification results**
+>
+> Supervisor testing was performed as Morgan Reyes (mreyes):
+>
+> 1. Upcoming sessions default view — passed.
+> 2. Past sessions filter and pending attendance indicators — passed.
+> 3. Needs attendance filter — passed.
+> 4. Cancelled sessions filter and historical preservation — passed.
+> 5. Individual and Group session filters — passed.
+> 6. Supervisor session details and visibility of all attendee attendance statuses — passed.
+> 7. Attendance recording — passed. Blake Kim's attendance for Escalation handling workshop was changed from Pending to Excused. Other statuses remained unchanged, and the session disappeared from Needs attendance.
+> 8. Valid future date prefilling and rejection of past date prefilling — passed.
+> 9. Individual session creation — passed. Created Phone etiquette basics for Jordan Ellis on December 14, 2026, from 9–10 AM, with https://meet.example.com/demo as the location. Verified clickable HTTPS location.
+> 10. Overlapping session rejection — passed with a verification limitation. The initial manual submission omitted the required location because of an error in the test instructions. After entering Conference Room A, the application correctly rejected the overlapping session and identified Morgan's existing Ticket triage drill from 9–10 AM. The application displayed the supervisor conflict first. Drew Carter's separate attendee conflict was not independently verified in the browser because the supervisor conflict prevented reaching it. Employee conflict prevention is covered by automated testing; confirm the relevant automated coverage in your report. No invalid session was created.
+> 11. Back-to-back scheduling — passed. Created Back-to-back practice for Jordan Ellis on December 13, 2026, from 11 AM–12 PM, immediately following Morgan's existing session.
+> 12. End time before start time and past date validation — passed.
+> 13. Spring-forward nonexistent time and fall-back ambiguous time validation — passed.
+> 14. Unsafe location handling — passed. Created Unsafe location test for Jordan Ellis on December 15, 2026, from 9–10 AM, using javascript:alert(1) as the location. It displayed as non-clickable plain text.
+> 15. Future session editing — passed. Attempted to extend Ticket triage drill to 10:30 AM and received the appropriate conflict error. Successfully changed the title to Ticket triage drill — updated while preserving the original schedule and attendees.
+> 16. Future session cancellation — passed. Cancelled Remote headset setup (session 8). Historical information was preserved, and subsequent direct edit and cancellation attempts returned 403.
+> 17. Supervisor direct URL restrictions — passed. Editing a cancelled session returned 403, recording attendance before a session ended returned 403, and accessing Priya's unrelated session returned 404.
+> 18. Employee profile Sessions tab — passed for both Jordan Ellis and Casey Brooks, including individual/group classifications, employee-specific attendance, and cancelled history.
+> 19. Course deletion protection — passed. Created Session protection test and linked it to Course protection session for Jordan Ellis on December 18, 2026, from 9–10 AM. The course initially did not appear in the linked-course dropdown, but the user resolved the issue and successfully linked the course. The cause of the initial dropdown issue was not established. Attempting to delete the linked course was blocked with the appropriate message.
+>
+> Employee testing was performed as Casey Brooks (cbrooks), rather than Jordan Ellis, because Jordan's password was changed during earlier phase verification:
+>
+> 20. My sessions navigation, default Upcoming filter, and employee-specific visibility — passed.
+> 21. Past sessions and employee-specific attendance status — passed.
+> 22. Crafted Needs attendance filter URL falls back to Upcoming without exposing unauthorized information — passed.
+> 23. Employee attendance privacy — passed, including browser page-source verification that other attendees' attendance statuses were not exposed.
+> 24. Employee direct URL restrictions — passed. Attendance recording, session creation, and session editing returned 403. Accessing an unrelated session returned 404.
+> 25. Employee profile Sessions tab — passed. Casey could view her three sessions, including cancelled history, without exposure of other employees' attendance statuses or supervisor-only controls.
+>
+> The optional employee transfer browser verification remains deferred until Phase 8, when transfer and deactivation behavior will be implemented.
+>
+> **Documentation requirements**
+>
+> - Update PROMPTS.md with all Phase 7 prompts verbatim, following the existing newest-first format.
+> - Include actual TDD RED/GREEN evidence, implementation decisions, manual browser verification results, limitations, and intentional development database changes.
+> - Ensure the previous phase's final approval prompt and commit confirmation are documented if not already present.
+> - Do not claim that employee overlap prevention was independently verified manually.
+> - Do not invent an explanation for the resolved course dropdown issue.
+> - Update README.md with Phase 7 functionality, session scheduling workflows, attendance recording, filtering, permission boundaries, scheduling conflicts, Central Time and daylight saving validation, safe location rendering, course deletion protection, and current project status.
+> - Preserve the existing Phase 10 demo-readiness review, including reviewing intentional manual test records and obtaining approval before modifying or removing them.
+>
+> **Database verification**
+>
+> Inspect the actual development database and report the IDs and current states of all records created or modified during manual verification. Reconcile actual database contents against the reported manual actions without assuming IDs or silently correcting discrepancies.
+>
+> Preserve all existing development data, including prior phase records and intentional manual verification changes. Do not reset, delete, overwrite, or clean up any records.
+>
+> **Final quality gates**
+>
+> - Run the complete automated test suite.
+> - Run Ruff lint and formatting checks.
+> - Run Django system checks.
+> - Check for unapplied migrations and ungenerated migration changes.
+> - Verify the Tailwind CSS build.
+> - Confirm the previously documented Tailwind W002 warning remains the only known system-check warning, or report any differences.
+> - Review git status, git diff, and the intended Phase 7 file scope.
+> - Verify that database files, backups, protected uploads, generated ignored assets, credentials, and other unintended files are not included in the proposed commit.
+>
+> Do not introduce unnecessary implementation changes. If you discover a genuine defect, unexpected database discrepancy, or failed quality gate, report it and stop for review rather than silently changing behavior or data.
+>
+> Provide a complete Phase 7 finalization report containing documentation changes, test results, TDD evidence, manual verification results, database reconciliation, known limitations, proposed commit scope, and readiness for approval.
+>
+> STOP before committing, pushing, or starting Phase 8.
+
+### Summary
+
+**Phase 6 close-out (prompt 85):** this approval came after the Phase 6 entry was written, so it's recorded here and that entry is left unchanged. Claude added two items to the Phase 10 section of `plans/teamtrack.md`, each with a checkbox: the menu and responsive layout cleanup, and the demo-readiness review of manually created test data (no cleanup was done). Goal #13 and its nine progress updates were left untouched. Claude reran the checks (454 tests passed, Ruff clean, migrations up to date, only `W002`), committed 32 files as `9c40916` ("Implement Phase 6: development goals and progress updates") and pushed to `origin/main` (`0b36c09..9c40916`). Local and remote `main` were in sync and the working tree was clean.
+
+**Outcome:**
+- Phase 7 is implemented and its 25 required browser checks passed (prompt 91). It is not committed yet. The automated gates pass: 577 pytest tests (454 at the end of Phase 6, so 123 are new: 122 in `scheduling/tests/` and 1 in `training/tests/test_course_sessions.py`), `ruff check`, `ruff format --check`, `manage.py check` (only the known `W002` warning), `makemigrations --check` (no changes) and `migrate --check` (everything applied).
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - **No overlapping bookings (14 tests).** RED: 10 failed with `DID NOT RAISE ValidationError`, because `find_conflicts` was a stub. The 4 tests that expect a booking to be allowed (back-to-back at either end, a cancelled session in the way, rescheduling a session onto its own time) passed, as they should. GREEN: `find_conflicts` checks the supervisor and every attendee against active sessions where `start < end` and `end > start`, excluding the session being edited, inside the transaction that saves. 14 of 14 passed, and the full suite stayed green.
+  - **Attendance only after the end, never on cancelled sessions, owner only (13 tests).** RED: 9 failed (5× `DID NOT RAISE SessionActionRefused`, 1× `DID NOT RAISE PermissionDenied`, 3× `assert 200 == 403` on a crafted GET) and 4 passed. GREEN: `record_attendance` re-reads the session inside its transaction and refuses unless the requester is the owning supervisor, the session has ended (exactly at the end counts) and it isn't cancelled. The attendance page makes the same check on GET and POST. Every entry is validated before any is saved, and an attendee from another session is refused. 13 of 13 passed.
+  - **Attendance privacy (18 tests).** RED: 10 failed on the intended leaks: other attendees' Excused and Pending badges, the needs-attendance badge and `data-needs-attendance` attribute, the needs-attendance filter option for employees, and owner-only control URLs. GREEN: `scheduling/visibility.py` is now the single rule. The owner sees every status, an employee sees only their own, and a non-owning supervisor sees only their own current employees' statuses. Controls, the needs-attendance badge and the needs-attendance filter are owner-only or supervisor-only. All 18 passed, and the full suite had 503 passing tests.
+- **Corrections before the Behavior 3 approval (accepted in prompt 90):** a test session named "Pending review" would have matched the word "pending", so it was renamed. A check that couldn't fail was removed. A real bug was found and fixed in the profile's Sessions tab: filtering on attendees before counting them distorted the attendee and Pending counts. It now filters through a subquery and has a regression test.
+- **Also built:**
+  - **Models** (`scheduling/migrations/0001_initial.py`): `TrainingSession` and `SessionAttendee`. Database checks make the end come after the start and the cancel time match the status, and each employee appears once per session. Individual or group, started and ended are calculated, never stored.
+  - **Services:** create, update, cancel and record attendance, each validating fully inside one transaction. Conflict messages name the other session's title and time only when the requester can see it, and never its location, notes or other attendees.
+  - **Pages:** the session list with `show`, `type`, `employee` and `page` filters, the new and edit forms with `?date=` and `?employee=` prefills, the detail page, the cancel confirmation, the attendance form, the profile's Sessions tab and the "Sessions" or "My sessions" navigation link.
+  - **Course deletion:** a course linked to a session can't be deleted, with its own message.
+  - **Seed:** 12 fictional sessions across both teams (`scheduling/demo.py`), matched by supervisor and title, created through the services and never changed on later runs.
+- **Normal tests** cover required fields and attendee rules, the future start and end time, Central time and daylight saving, prefills, editing, rescheduling and attendee changes, cancelling twice and stale requests, cancelled history, individual and group classification, list filters, paging and crafted out-of-scope employee filters, safe meeting links, course protection, direct URLs and POSTs, and the seed.
+- **Development database:** the backup `teamtrack-db-backups/db-before-phase7-20261211-134035.sqlite3`, next to the repository and outside git, was checked first: its SHA-256 matched the live database and SQLite's integrity check passed. Then the migration was applied and the seed ran twice ("Uptraining sessions: 12 created", then "0 created, 12 already present"). A table-by-table comparison showed every existing app table unchanged. Django's permission, content type and migration tables only gained rows. Nothing was reset or flushed.
+
+**Browser verification:** I reported that all 25 required checks passed (prompt 91). No application code changed as a result.
+- **Step 10 (overlap):** my instructions left out the required location, so the first submission failed for that reason. With a location entered, the page refused the booking and named Morgan's "Ticket triage drill". **Drew Carter's attendee conflict was not verified manually.** It is covered by automated tests: `test_each_conflicting_employee_gets_their_own_error`, `test_an_overlapping_booking_is_refused_and_names_the_session`, `test_adding_an_attendee_who_is_booked_elsewhere_is_refused` and `test_rescheduling_onto_another_booking_is_refused` in `scheduling/tests/test_overlap.py`. During finalization, a throwaway view-level test (run against a temporary test database and then deleted, not added to the suite) confirmed that a single overlapping submission returns both the supervisor message and "Drew Carter is already booked for …", the second under the Attendees field.
+- **Step 19 (course dropdown):** the new course didn't appear in the linked-course list at first, and I resolved it. The cause wasn't established. The form lists every catalog course each time the page loads, and no code defect was found.
+- **Employee checks** were run as Casey Brooks instead of Jordan Ellis, because Jordan's password was changed in an earlier phase.
+- **The employee transfer check** was optional and I deferred it to Phase 8.
+
+**Development database after browser verification (reconciled, nothing corrected):** compared with the state right after seeding, only these changed:
+
+| Record | Current state | Matches the reported action |
+|---|---|---|
+| Session 2 attendee 5 (Blake Kim) | Excused. The other three statuses are unchanged | Step 7 |
+| Session 4 | Title "Ticket triage drill - Updated" (hyphen, capital U). Time, location and attendees unchanged | Step 15. Reported as "Ticket triage drill — updated" |
+| Session 8 | Cancelled at 2026-12-11 5:55 PM Central, attendee kept | Step 16 |
+| Session 13 | "Phone Etiquette Basics", Mon Dec 14, 9–10 AM, `https://meet.example.com/demo`, Jordan Ellis | Step 9 |
+| Session 14 | "Back-To-Back Practice", Sun Dec 13, 11 AM–12 PM, Conference Room A, Jordan Ellis | Step 11 |
+| Session 15 | "Spring DST Validation Test", Sun Mar 14, 2027, 3–4 AM CDT, Conference Room A, Jordan Ellis | Not in the report. An additional valid-time record found during reconciliation; see below |
+| Session 16 | "Unsafe Location Test", Tue Dec 15, 9–10 AM, location `javascript:alert(1)`, Jordan Ellis | Step 14 |
+| Course 8 | "Session Protection Test", created by Morgan Reyes | Step 19 |
+| Session 17 | "Course Protection Session", Fri Dec 18, 9–10 AM, linked to course 8, Jordan Ellis | Step 19 |
+| `auth_user` 1 and 4 | Only `last_login` changed (Morgan and Casey signed in) | Sign-ins |
+
+**Session 15** was found during reconciliation and isn't one of the reported actions. Its exact creation circumstances weren't established, and it isn't claimed to be an intentional test record. 3:00 AM CDT on March 14, 2027 is a real local time, the first one after the spring-forward gap, so the record doesn't show a daylight saving validation defect. During finalization, `local_datetime` was checked directly: 2:00 and 2:59 AM on that date are refused, and 3:00 AM is accepted. The session is kept as it is.
+
+**Titles** are recorded as stored: sessions 4, 13, 14, 16 and 17 and course 8 differ in capitalization or punctuation from the names in the report. Nothing was renamed.
+
+All new sessions are Scheduled with Jordan Ellis Pending. No session exists for the refused overlap (step 10). Course ID 7 is missing from the table, but that ID was already used before Phase 7 (the backup's sequence was at 7 with 6 courses), so it isn't a Phase 7 change. Every other table, including goal #13 and the Phase 6 records, is unchanged. These records are kept for the Phase 10 demo-readiness review.
+
+**Design decisions (within the PRD):**
+- **Times** are entered as one date with a start and end time, read as Central time. A time skipped or repeated by a daylight saving change is refused with a message. The end must be after the start, and the start must be in the future. Only the seed can create past sessions.
+- **Editing and cancelling** are allowed only before a session starts, and only by its owner. Cancelling keeps the session and its attendees. Cancelled sessions never cause conflicts.
+- **Attendance** can be recorded and corrected any time after the end, with no lock.
+- **Visibility:** a supervisor sees their own sessions plus, read-only, any session their current employees attend. An employee sees only sessions they attend. Out of scope returns 404, and a forbidden action in scope returns 403.
+- **Meeting links:** only valid http or https URLs become links, opened with `rel="noopener noreferrer"`. Everything else is escaped text.
+
+**Where I deviated from or extended the recommendation:**
+- **Prompt 87:** I set the exact overlap condition, conflict checks for attendees booked by other supervisors, non-confidential conflict messages, daylight saving refusals, `allow_past` for the seed only, and the privacy rule for transferred employees.
+- **Prompt 89:** I required both GET and POST to enforce the attendance rules, and invalid IDs to never cause partial writes.
+- **Prompt 90:** I required that the privacy rule cover hidden HTML, attributes and counts, that a crafted needs-attendance filter fall back safely, and that the helpers be reusable in Phases 9 and 10.
+
+**What went sideways:**
+- **Test mistakes, not application bugs:** a missing import, a pagination assertion that didn't expect `&amp;` in the rendered link, an unused fixture, and the test names noted above.
+- **A long full-suite command** ran in the background, and a `sleep` used to wait for it was blocked. The checks were rerun directly and passed.
+- **My browser instructions** left out the required location in step 10.
+
+**Known limitations and deferred work:**
+- Removing future bookings when an employee transfers or is deactivated, and cancelling sessions left empty, is Phase 8. Until then a transferred employee stays on future sessions and still blocks those times.
+- The calendar, its htmx partials and the busy-day threshold are Phase 9. Phase 7 has no partials, so the privacy rule covers the list, detail and profile pages.
+- The navigation menu wraps more with the new link. The cleanup is reserved for Phase 10.
+- Phase 10's demo-readiness review should include every Phase 7 manual test record above (sessions 4, 8, 13–17, attendee 5 of session 2 and course 8), including the unexpected session 15. Nothing is changed or removed without approval, and no cleanup was done.
+- The generic "another session" conflict wording can't be reached today and is kept as a safeguard.
+- Seed dates are relative to the day each session is first created, so future demo sessions become past ones over time.
+- `django_tailwind_cli.W002` still prints on every `manage.py` command, unsilenced on purpose.
+
+---
+
 ## 2026-12-11: Phase 6, development goals and progress updates (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

@@ -101,10 +101,23 @@
         </p>
       {% endif %}
     {% else %}
-      <p>No uptraining sessions yet.</p>
-      <p class="mt-1 text-sm text-base-content/70">
-        {% if can_manage %}Sessions you schedule with this employee will appear here.{% else %}Sessions you're scheduled to attend will appear here.{% endif %}
-      </p>
+      {% if can_manage and employee.is_active %}
+        <div class="mb-4 text-right">
+          <a href="{% url 'scheduling:new' %}?employee={{ employee.pk }}" class="btn btn-primary btn-sm">Schedule session</a>
+        </div>
+      {% endif %}
+      {% if sessions %}
+        <div class="text-left">
+          {% with attendance_label=employee.get_full_name|default:employee.username %}
+            {% include "scheduling/_session_table.html" %}
+          {% endwith %}
+        </div>
+      {% else %}
+        <p>No uptraining sessions yet.</p>
+        <p class="mt-1 text-sm text-base-content/70">
+          {% if can_manage %}Sessions you schedule with this employee will appear here.{% else %}Sessions you're scheduled to attend will appear here.{% endif %}
+        </p>
+      {% endif %}
     {% endif %}
   </section>
   {% endwith %}

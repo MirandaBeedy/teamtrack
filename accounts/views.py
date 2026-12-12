@@ -14,6 +14,13 @@ from django.views.generic import DetailView, FormView, ListView
 
 from coaching.models import CoachingRecord
 from goals.models import Goal
+from scheduling.display import (
+    attendance_of,
+    decorate_sessions,
+    pending_count,
+    with_attendees,
+)
+from scheduling.models import SessionAttendee, TrainingSession
 from training.models import TrainingAssignment
 
 from . import services
@@ -163,6 +170,30 @@ class EmployeeDetailView(ProfileRequiredMixin, DetailView):
                 .with_latest_percent()
                 .select_related("employee", "created_by")
                 .order_by(F("closed_at").desc(nulls_first=True), "target_date", "pk")
+            )
+        elif tab == "sessions":
+            # Same scoping as /sessions/: the sessions this employee attends,
+            # newest first, with only their own attendance status.
+            sessions = (
+                TrainingSession.objects.visible_to(self.request.user)
+                # A subquery, not a join, so the attendee counts below still
+                # count everyone on the session.
+                .filter(
+                    pk__in=SessionAttendee.objects.filter(employee=self.object).values(
+                        "session"
+                    )
+                )
+                .with_attendee_count()
+                .annotate(my_attendance=attendance_of(self.object))
+                .select_related("supervisor", "course")
+                .order_by("-start", "-pk")
+            )
+            if self.request.profile.role == Profile.Role.SUPERVISOR:
+                # Shown only on the supervisor's own sessions.
+                sessions = sessions.annotate(pending_count=pending_count())
+            sessions = with_attendees(sessions)
+            context["sessions"] = decorate_sessions(
+                list(sessions), self.request.user, attendee=self.object
             )
         return super().get_context_data(
             tab=tab,

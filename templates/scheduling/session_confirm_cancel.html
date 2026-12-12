@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Cancel session · TeamTrack{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-xl">
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        <h1 class="card-title text-2xl">Cancel “{{ session.title }}”?</h1>
+        <p>{{ session.start|date:"l, F j, Y, g:i A" }} – {{ session.end|date:"g:i A" }} (Central)</p>
+        <p class="text-sm text-base-content/70">The session stays in the history, crossed out and labelled Cancelled. This can't be undone.</p>
+        <form method="post" class="mt-4 flex gap-2">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-error">Cancel session</button>
+          <a href="{% url 'scheduling:detail' session.pk %}" class="btn btn-ghost">Keep it</a>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}
