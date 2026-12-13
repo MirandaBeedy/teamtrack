@@ -9,5 +9,6 @@ urlpatterns = [
     path("training/", include("training.urls")),
     path("goals/", include("goals.urls")),
     path("sessions/", include("scheduling.urls")),
+    path("calendar/", include("scheduling.calendar_urls")),
     path("", include("dashboard.urls")),
 ]

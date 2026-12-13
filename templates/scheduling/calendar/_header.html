@@ -1,0 +1,22 @@
+{# Expects: view ("agenda" or "month"), agenda_tab_url, month_tab_url, can_schedule. #}
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <h1 class="text-3xl font-bold">{% if can_schedule %}Calendar{% else %}My calendar{% endif %}</h1>
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'scheduling:list' %}" class="btn btn-ghost">List view</a>
+    {% if can_schedule %}
+      <a href="{% url 'scheduling:new' %}" class="btn btn-primary">+ Schedule session</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="mt-4 flex flex-wrap items-end justify-between gap-2">
+  <div role="tablist" class="tabs tabs-border" aria-label="Calendar view">
+    <a role="tab" href="{{ agenda_tab_url }}" hx-get="{{ agenda_tab_url }}"
+       class="tab {% if view == 'agenda' %}tab-active{% endif %}"
+       aria-selected="{% if view == 'agenda' %}true{% else %}false{% endif %}">Agenda</a>
+    <a role="tab" href="{{ month_tab_url }}" hx-get="{{ month_tab_url }}"
+       class="tab {% if view == 'month' %}tab-active{% endif %}"
+       aria-selected="{% if view == 'month' %}true{% else %}false{% endif %}">Month</a>
+  </div>
+  <p class="text-sm text-base-content/70">All times are Central.</p>
+</div>

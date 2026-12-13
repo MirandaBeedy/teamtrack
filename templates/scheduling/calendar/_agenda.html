@@ -1,0 +1,84 @@
+{# The Agenda: returned alone for htmx requests, inside page.html otherwise. #}
+<div data-calendar-content data-view="agenda">
+  {% include "scheduling/calendar/_header.html" with view="agenda" %}
+
+  <div class="mt-4 grid gap-6 lg:grid-cols-3">
+    <section class="lg:col-span-2" aria-labelledby="agenda-range">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="agenda-range" class="text-lg font-semibold">{{ start|date:"M j" }} – {{ end|date:"M j, Y" }}</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="join" role="group" aria-label="Session type">
+            {% for value, label in type_options %}
+              {% url 'calendar:agenda' as agenda_url %}
+              <a href="{{ agenda_url }}{% querystring type=value %}" hx-get="{{ agenda_url }}{% querystring type=value %}"
+                 class="join-item btn btn-sm {% if value == type %}btn-active btn-primary{% endif %}"
+                 aria-pressed="{% if value == type %}true{% else %}false{% endif %}">{{ label }}</a>
+            {% endfor %}
+          </div>
+          {% url 'calendar:agenda' as agenda_url %}
+          {% if show_cancelled %}
+            <a href="{{ agenda_url }}{% querystring cancelled=None %}" hx-get="{{ agenda_url }}{% querystring cancelled=None %}"
+               class="btn btn-sm btn-outline gap-1" aria-pressed="true" data-toggle-cancelled>
+              <span aria-hidden="true">☑</span> Show cancelled
+            </a>
+          {% else %}
+            <a href="{{ agenda_url }}{% querystring cancelled='1' %}" hx-get="{{ agenda_url }}{% querystring cancelled='1' %}"
+               class="btn btn-sm btn-ghost gap-1" aria-pressed="false" data-toggle-cancelled>
+              <span aria-hidden="true">☐</span> Show cancelled
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        {% for day in days %}
+          <section id="day-{{ day.date|date:'Y-m-d' }}" aria-label="{{ day.date|date:'l, F j' }}">
+            <header class="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-200 py-2">
+              <h3 class="font-semibold {% if day.is_past %}text-base-content/60{% endif %}">{{ day.date|date:"l, M j" }}</h3>
+              {% if day.is_today %}<span class="badge badge-primary badge-sm">Today</span>{% endif %}
+              {% if day.is_busy %}
+                <span class="badge badge-warning badge-soft badge-sm gap-1" data-busy-day title="{{ day.active_count }} active sessions">
+                  <svg aria-hidden="true" class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg>Busy · {{ day.active_count }} sessions
+                </span>
+              {% endif %}
+              {% if can_schedule and not day.is_past %}
+                <a href="{% url 'scheduling:new' %}?date={{ day.date|date:'Y-m-d' }}" class="btn btn-ghost btn-xs ml-auto" data-schedule-link
+                   aria-label="Schedule a session on {{ day.date|date:'l, F j' }}">+ Schedule</a>
+              {% endif %}
+            </header>
+            {% if day.sessions %}
+              <ul class="mt-2 space-y-2">
+                {% for session in day.sessions %}
+                  {% include "scheduling/calendar/_agenda_session.html" %}
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="py-2 pl-1 text-sm text-base-content/60">{% if day.total_count %}No sessions match the filters.{% else %}No sessions.{% endif %}</p>
+            {% endif %}
+          </section>
+        {% endfor %}
+      </div>
+    </section>
+
+    <aside class="space-y-6">
+      {% include "scheduling/calendar/_mini_month.html" %}
+
+      <div class="card bg-base-100 shadow-sm" data-week-stats>
+        <div class="card-body p-4">
+          <h2 class="card-title text-base">Next 7 days</h2>
+          <p class="text-xs text-base-content/70">{{ today|date:"M j" }} – {{ stats_end|date:"M j" }}</p>
+          <dl class="mt-2 grid grid-cols-2 gap-2 text-sm">
+            <div><dt class="text-base-content/70">Active sessions</dt><dd class="text-xl font-semibold">{{ stats.active }}</dd></div>
+            <div><dt class="text-base-content/70">Cancelled</dt><dd class="text-xl font-semibold">{{ stats.cancelled }}</dd></div>
+            <div><dt class="text-base-content/70">Group</dt><dd class="text-xl font-semibold">{{ stats.group }}</dd></div>
+            <div><dt class="text-base-content/70">Individual</dt><dd class="text-xl font-semibold">{{ stats.individual }}</dd></div>
+            <div class="col-span-2">
+              <dt class="text-base-content/70">Busiest day</dt>
+              <dd class="font-semibold">{% if stats.busiest_day %}{{ stats.busiest_day|date:"l, M j" }} ({{ stats.busiest_count }} session{{ stats.busiest_count|pluralize }}){% else %}—{% endif %}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>

@@ -5,12 +5,12 @@ development goals and uptraining sessions, and employees see and act on their
 own records. Requirements are in `prd/teamtrack.md`, and the phase plan is in
 `plans/teamtrack.md`.
 
-**Status:** Phases 1–8 complete: sign-in and profiles; onboarding, passwords,
+**Status:** Phases 1–9 complete: sign-in and profiles; onboarding, passwords,
 the employee directory and profile pages; the coaching workflow; the training
 catalog with protected course materials; training assignments; development
-goals with progress updates; uptraining sessions with attendance; and
-deactivation, transfers and reactivation. Next is the calendar (Phase 9), then
-the dashboards (Phase 10).
+goals with progress updates; uptraining sessions with attendance;
+deactivation, transfers and reactivation; and the Agenda and Month calendar.
+Next are the dashboards (Phase 10).
 
 ## Requirements
 
@@ -301,8 +301,61 @@ the summary line counts it as skipped.
   page. Ended sessions with a Pending attendee get a "Record attendance" badge
   for their owner. The employee profile's Sessions tab shows that employee's
   sessions.
-- Navigation: "Sessions" (supervisors) or "My sessions" (employees) opens the
-  session list.
+- Navigation: since Phase 9, "Calendar" (supervisors) or "My calendar"
+  (employees) opens the calendar. Its "List view" button opens `/sessions/`,
+  which links back with "Calendar view".
+
+## Calendar
+
+- **Two views, one set of rules.** The Agenda (`/calendar/`, the default) and
+  the Month view (`/calendar/month/<year>/<month>/`) are switched with tabs.
+  Both show the same sessions as `/sessions/`, with the same scoping,
+  attendance privacy and actions: supervisors see the sessions they own (plus,
+  read-only, sessions their current employees attend), and employees see only
+  sessions they attend. The calendar shows uptraining sessions only. Training
+  due dates and goal target dates belong on the dashboards (Phase 10). All
+  times are Central.
+- **Agenda:** the start date plus the following 13 days, grouped by the
+  Central day each session starts on. Query parameters:
+  - `start=YYYY-MM-DD`: the first day (default today). An unreadable date
+    falls back to today.
+  - `type=all|individual|group`: which sessions are listed.
+  - `cancelled=1`: also list cancelled sessions, crossed out and labelled
+    "Cancelled".
+  - `month=YYYY-MM`: the month the compact calendar shows (default the start
+    date's month).
+- **Agenda day headers** show a **Today** badge and a **Busy** badge when the
+  day has 3 or more active (non-cancelled) sessions. The threshold is
+  `BUSY_DAY_THRESHOLD` in `scheduling/calendar.py`, and the type and
+  cancelled filters never change it. Supervisors get a **+ Schedule** link on
+  today and later days, which opens `/sessions/new/?date=…`. The form still
+  checks the date on the server and leaves a past date blank.
+- **Session rows** expand in place (no extra request) to show the type, linked
+  course, Central time, location or meeting link, attendees and the actions
+  the session detail page allows: Record attendance after the end, and Edit or
+  Cancel session before the start, for the owner only. Employees see every
+  attendee's name but only their own attendance status.
+- **Compact month calendar:** dots show each day's active sessions and a
+  yellow bar marks busy days. Selecting a date only moves the Agenda's start;
+  it never opens the session form. ‹ and › change the month shown, and
+  **Today** returns the Agenda to today.
+- **Next 7 days:** active, group, individual and cancelled counts and the
+  busiest day, for today through today + 6 (`DUE_SOON_DAYS`). They ignore
+  the Agenda's start date and filters.
+- **Month view:** a Sunday-first grid with Previous, Today and Next. Each day
+  lists up to 3 sessions (time, title and an individual or group icon on a
+  matching colour, never colour alone), with cancelled sessions crossed out
+  and labelled. "+N more" opens the Agenda starting on that day with
+  cancelled sessions shown. Supervisors can click today's or a later day's
+  number to open the session form with that date filled in. Clicking a
+  session opens its detail page. Employees get no clickable dates.
+- **htmx:** navigation, filters and tabs load just the calendar content and
+  push the URL into the browser history. Every link is also a normal link, so
+  Back, Forward, refresh, bookmarks and browsing without JavaScript all get the
+  full page. A calendar view returns the partial only when `HX-Request` is
+  present and `HX-History-Restore-Request` is absent
+  (`accounts/htmx.py`), and every response has
+  `Vary: HX-Request, HX-History-Restore-Request`.
 
 ## Deactivation, transfers and reactivation
 
@@ -352,7 +405,10 @@ whole site, so signing in to `/admin/` there replaces the TeamTrack sign-in.
 - The navigation menu wraps to a second line on windows about 1280 px wide, and
   to a third at about 1024 px. It stays usable. The cleanup is reserved for
   Phase 10.
-- The calendar (Phase 9) and the real dashboards (Phase 10) aren't built yet.
+- The real dashboards (Phase 10) aren't built yet.
+- The Month view grid needs at least about 42rem of width and scrolls
+  sideways on phones. Responsive layout is part of the Phase 10 navigation
+  and layout work.
 - Ending an employee's sign-ins reads every unexpired session row in the
   database to find theirs. That's fine at TeamTrack's size. A much larger
   deployment would need a per-user record of sessions.

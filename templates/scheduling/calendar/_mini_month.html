@@ -1,0 +1,56 @@
+{# The compact month calendar. Selecting a date only moves the Agenda's start. #}
+{% url 'calendar:agenda' as agenda_url %}
+<div class="card bg-base-100 shadow-sm" data-mini-calendar>
+  <div class="card-body p-4">
+    <div class="flex items-center justify-between gap-2">
+      {% if previous_month %}
+        <a href="{{ agenda_url }}{% querystring month=previous_month %}" hx-get="{{ agenda_url }}{% querystring month=previous_month %}" class="btn btn-ghost btn-sm btn-square" aria-label="Previous month">‹</a>
+      {% else %}<span class="w-8"></span>{% endif %}
+      <h2 class="font-semibold">{{ mini_month|date:"F Y" }}</h2>
+      {% if next_month %}
+        <a href="{{ agenda_url }}{% querystring month=next_month %}" hx-get="{{ agenda_url }}{% querystring month=next_month %}" class="btn btn-ghost btn-sm btn-square" aria-label="Next month">›</a>
+      {% else %}<span class="w-8"></span>{% endif %}
+    </div>
+    <table class="w-full table-fixed text-center text-sm">
+      <thead>
+        <tr class="text-xs text-base-content/60">
+          <th scope="col" abbr="Sunday">S</th><th scope="col" abbr="Monday">M</th><th scope="col" abbr="Tuesday">T</th><th scope="col" abbr="Wednesday">W</th><th scope="col" abbr="Thursday">T</th><th scope="col" abbr="Friday">F</th><th scope="col" abbr="Saturday">S</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for week in mini_weeks %}
+          <tr>
+            {% for day in week %}
+              {% with iso=day.date|date:"Y-m-d" %}
+              <td class="p-0.5">
+                <a href="{{ agenda_url }}{% querystring start=iso month=None %}" hx-get="{{ agenda_url }}{% querystring start=iso month=None %}"
+                   class="flex h-10 flex-col items-center justify-center rounded-field leading-none
+                          {% if day.date == start %}bg-primary text-primary-content{% elif day.date > start and day.date <= end %}bg-primary/10{% else %}hover:bg-base-200{% endif %}
+                          {% if not day.in_month %}opacity-40{% endif %}
+                          {% if day.is_today %}font-bold underline{% endif %}"
+                   aria-label="{{ day.date|date:'l, F j' }}{% if day.is_today %}, today{% endif %}: {{ day.active_count }} session{{ day.active_count|pluralize }}{% if day.is_busy %}, busy{% endif %}"
+                   {% if day.date == start %}aria-current="date"{% endif %}>
+                  <span>{{ day.date.day }}</span>
+                  <span class="mt-1 flex h-1.5 gap-0.5" aria-hidden="true">
+                    {% if day.is_busy %}
+                      <span class="h-1.5 w-4 rounded-full bg-warning" data-busy-marker></span>
+                    {% elif day.active_count >= 2 %}
+                      <span class="h-1.5 w-1.5 rounded-full bg-current"></span><span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                    {% elif day.active_count == 1 %}
+                      <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                    {% endif %}
+                  </span>
+                </a>
+              </td>
+              {% endwith %}
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="flex items-center justify-between gap-2">
+      <a href="{{ agenda_url }}{% querystring start=None month=None %}" hx-get="{{ agenda_url }}{% querystring start=None month=None %}" class="btn btn-sm">Today</a>
+      <p class="text-xs text-base-content/60">Dots: sessions · <span class="inline-block h-1.5 w-4 rounded-full bg-warning align-middle"></span> busy</p>
+    </div>
+  </div>
+</div>

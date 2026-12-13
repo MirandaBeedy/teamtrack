@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block title %}{% if can_schedule %}Calendar{% else %}My calendar{% endif %} · TeamTrack{% endblock %}
+
+{% block content %}
+  {# htmx swaps the calendar content in here and pushes each URL into history. Links inside are plain links too, so the page works without JavaScript. #}
+  <div id="calendar" hx-target="#calendar" hx-swap="innerHTML show:window:top" hx-push-url="true">
+    {% include partial_template %}
+  </div>
+{% endblock %}

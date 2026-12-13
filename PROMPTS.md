@@ -4,6 +4,146 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-12: Phase 9, calendar Agenda and Month views with htmx (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 9 of the approved plan (user stories 78–93): the Agenda (`/calendar/`) and Month (`/calendar/month/<year>/<month>/`) calendar views with htmx navigation and safe browser history. Use TDD for three approved behaviors, then pass every gate.
+**Continues from** prompt 103 of the previous entry (after `/clear`). Prompt 104, which approved the Phase 8 commit and push, was given in the previous session after its entry was written. Its text isn't available in this session, so it isn't quoted. Prompts are quoted as written.
+
+### Prompts (in order, verbatim)
+
+**105. Start Phase 9**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 9
+
+**106. Approve the TDD behaviors and design choices**
+
+> I approve all three proposed TDD behaviors and the design choices.
+>
+> Proceed with Phase 9 according to the existing PRD, implementation plan and approved calendar prototype.
+>
+> Ensure the following:
+> - The 14-day agenda includes the selected starting date plus the following 13 days.
+> - Seven-day statistics include today through today + 6 days.
+> - Calendar visibility, attendance privacy and action permissions reuse the existing scheduling rules.
+> - HTMX navigation supports browser Back, Forward, refresh and direct URL access, with full-page fallback when JavaScript is unavailable.
+> - Existing session scheduling, conflict detection, attendance, cancellation and employee lifecycle functionality remain unchanged.
+>
+> Follow the required TDD workflow, beginning with behavior 1. Show the RED result before proceeding to GREEN.
+>
+> Keep implementation strictly within the approved Phase 9 scope. Do not introduce optional enhancements, unrelated refactoring or database changes.
+>
+> For final manual browser verification, provide one concise, consolidated checklist covering essential calendar functionality, HTMX interactions and representative supervisor and employee workflows. Rely on automated tests for detailed edge cases and permission combinations rather than requiring repetitive manual verification.
+>
+> Do not commit, push or begin Phase 10 without approval.
+
+**107. Approve RED for htmx response selection and implement GREEN**
+
+> Behavior 1 RED is approved. Proceed with the minimal GREEN implementation using the shared wants_partial helper and both required Vary headers.
+>
+> Run the focused tests and full regression suite. Report the results before proceeding to behavior 2.
+>
+> Do not expand scope or commit changes.
+
+**108. Approve GREEN for htmx and start behavior 2 (agenda range and busy days)**
+
+> Behavior 1 GREEN is approved. Proceed to behavior 2 and present the RED results for the 14-day agenda range and busy-day threshold. Keep the implementation focused on the approved requirements.
+
+**109. Approve RED for the agenda range and busy days and implement GREEN**
+
+> Behavior 2 RED is approved. Proceed with the minimal GREEN implementation. Run the focused tests and full regression suite, then report the results. Keep the implementation within the approved scope and do not commit.
+
+**110. Approve GREEN for the agenda and start behavior 3 (seven-day statistics)**
+
+> Behavior 2 GREEN is approved. Proceed to behavior 3 and present the RED results for the seven-day statistics. Keep the implementation within the approved scope.
+
+**111. Approve RED for statistics, implement GREEN and finish the phase**
+
+> Behavior 3 RED is approved. Proceed with the minimal GREEN implementation. Run the focused tests and full regression suite, then report the results.
+>
+> Once behavior 3 is GREEN, proceed with the remaining approved Phase 9 implementation and ordinary regression tests without additional intermediate approval checkpoints.
+>
+> Run all required quality checks and provide one concise, consolidated manual browser verification checklist.
+>
+> Do not expand scope, modify development database records, commit, push or begin Phase 10 without approval.
+
+**112. Report the browser verification results and approve finalization**
+
+> All six consolidated Phase 9 manual browser verification checks passed, including Agenda, filters, compact calendar navigation, Month view, browser history and refresh, session list navigation, and employee access and attendance privacy.
+>
+> No additional test records were created. Optional overflow and JavaScript-disabled browser tests were skipped; do not document them as manually verified.
+>
+> Phase 9 is approved for finalization. Update README.md and PROMPTS.md with the implementation, actual verification results, and test results. Correct the Phase 8 baseline to 616 tests.
+>
+> Run the final quality checks, commit Phase 9 separately, push to GitHub, and confirm the working tree is clean and synchronized with the remote.
+>
+> Do not begin Phase 10 until I approve.
+
+### Summary
+
+**Phase 8 close-out (prompt 104):** Phase 8 was committed as `2f37cc1` ("Implement Phase 8: deactivation, transfers and reactivation", 16 files) and pushed. When this session started, `origin/main` was at `2f37cc1` and the working tree was clean. The Phase 8 entry is left unchanged.
+
+**Outcome:**
+- Phase 9 is implemented, and I reported the browser verification passed (prompt 112).
+- **Automated gates:**
+  - pytest: **656 passed**. Phase 8 ended at **616**, so 40 tests are new: 3 in `test_calendar_htmx.py`, 3 in `test_calendar_agenda.py`, 2 in `test_calendar_stats.py` and 32 in `test_calendar_views.py`, all under `scheduling/tests/`. One existing test was updated (below).
+  - Also passing: `ruff format --check`, `ruff check` and the Tailwind build.
+  - Phase 9 adds no model, migration or service change.
+  - **Baseline correction:** Claude's report after prompt 111 said 656 was "up from 619 before this phase". The 619 already included behavior 1's three new tests. The Phase 8 baseline is **616** (corrected in prompt 112).
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - **htmx response selection** (`test_calendar_htmx.py`).
+    - RED: a scaffold Agenda view that always rendered the full page with no `Vary`. A plain request and a history restore failed on `has_vary_header(...)` (`assert False`), and an htmx request failed on `assert True is False` (a full page where a partial was expected).
+    - GREEN: `accounts/htmx.py` adds `wants_partial(request)` (true only for `HX-Request: true` without `HX-History-Restore-Request: true`) and `HTMX_VARY_HEADERS`. A `CalendarView` base class in `scheduling/calendar_views.py` applies `vary_on_headers` to `dispatch` and renders the partial or the full page. 3 passed, and the suite had 619.
+  - **The 14-day agenda and busy days** (`test_calendar_agenda.py`).
+    - RED: a stub `agenda_days()` returning `[]`. The first draft of two tests failed with `IndexError` and `KeyError`, which the TDD rule doesn't count as RED. Before the RED was shown, they were rewritten as list comparisons with the same meaning, and that was disclosed. Final RED: `assert [] == [2026-12-22, …]`, `assert [] == [2026-12-12, …]` and `assert (2026-12-15 in [])`.
+    - GREEN: `scheduling/calendar.py` adds `day_start()` (Central midnight), `sessions_between()`, `build_days()` (one day per date, sessions grouped by `timezone.localtime(start).date()`, busy at `BUSY_DAY_THRESHOLD = 3` active sessions) and `agenda_days()` for the start date plus 13 days. `?start=` falls back to today. 6 focused tests passed, and the suite had 622.
+    - The tests cover a session at 11:30 PM Central on day 14 (already the next day in UTC), the days before and after the range, and a day with 2 active and 1 cancelled session that isn't busy with or without `cancelled=1`.
+  - **Seven-day statistics** (`test_calendar_stats.py`).
+    - RED: a stub `week_stats()` returning an empty `WeekStats`: `assert (0, 0, 0, 0) == (4, 1, 3, 1)` and `assert (0, 0) == (0, 1)`.
+    - GREEN: `week_stats()` covers today through today + `DUE_SOON_DAYS` − 1. It counts cancelled sessions separately, group and individual through the existing attendee-count rule, and the busiest day by active sessions (earliest wins a tie, none for a quiet week). It ignores the Agenda's start date and filters. 2 passed, and the suite had 624.
+- **Remaining work (prompt 111):**
+  - **Agenda:** type filter (All, Individual, Group) and Show cancelled as plain links that keep the other query parameters. Day headers with Today, Busy and a supervisor **+ Schedule** link on today and later days. Session rows that expand with `<details>` (no extra request) to show the type, course, Central time, location, attendees and actions. A compact month calendar (`month=YYYY-MM`) with session dots, a busy marker, ‹, › and Today. Selecting a date only changes `start`. The 7-day statistics card.
+  - **Month view:** `MonthView` with a Sunday-first grid, up to `MONTH_CELL_LIMIT = 3` sessions a day with an icon on a matching colour, cancelled sessions crossed out and labeled, "+N more" to the Agenda starting that day with `cancelled=1`, Previous, Today and Next across year boundaries, and 404 for an impossible month. Supervisors' day numbers on today and later link to `/sessions/new/?date=…`. Session titles link to the detail page.
+  - **Shared rules:** both views use `TrainingSession.objects.visible_to()`. `calendar.decorate_for()` builds attendee rows with `visibility.can_see_status()` and action flags with `visibility.is_owner()`, matching `SessionDetailView`. Attendees are prefetched with their profiles.
+  - **htmx:** `page.html` wraps the content in `#calendar` with `hx-target`, `hx-swap` and `hx-push-url="true"`. Every navigation link has the same URL in `href` and `hx-get`. The existing `historyRestoreAsHxRequest: false` and the CSRF header in `base.html` are unchanged.
+  - **Navigation:** the nav item "Sessions" / "My sessions" became "Calendar" / "My calendar", pointing to `/calendar/` and highlighted on the calendar and `/sessions/` pages. The Agenda and Month views have a "List view" button, and `/sessions/` has "Calendar view".
+  - **Regression tests (`test_calendar_views.py`):** the Month view's htmx rule, href and `hx-get` pairs, filters and parameter keeping, an unreadable start date, cancelled labels in both views, the compact calendar (never linking to the form, busy markers), scoping for supervisors and employees, employee attendance privacy and no actions, owner actions by session state, expanded details, anonymous redirect and no-profile 403, schedule links only on today and later, the three-per-cell limit and "+N more", the grid shape, year-crossing navigation, impossible months, sessions only (no training or goal dates) and the links between the list and the calendar.
+  - **Existing test updated:** `scheduling/tests/test_list_and_tab.py::test_the_navigation_links_to_sessions` checked the old "Sessions" / "My sessions" label. It now checks the "Calendar" / "My calendar" label and the highlighted `/calendar/` link on `/sessions/`, following the nav change approved in prompt 106.
+- **Seed smoke test:** before the checklist, Claude rendered the Agenda (with and without `cancelled=1`) and the Month view for `mreyes` and `jellis` against the full `seed` data, in a pytest test database run from the scratchpad. All returned 200. `mreyes` had 4 sessions in the next 14 days, with the seed's busy day on Dec 14. The development database wasn't used.
+
+**Design decisions (approved in prompt 106):**
+- The calendar lives in `scheduling` under its own `calendar:` URL namespace, and the htmx helper is in `accounts` as the PRD lists.
+- Busy markers and the statistics count every active session in scope, whatever the filters.
+- "+N more" opens the Agenda starting on that day with cancelled sessions shown, so the day's full list is at the top.
+- Today counts as schedulable from the calendar, because the server already accepts today. Past dates get no schedule link, and the existing server checks still refuse them.
+- The nav item was replaced rather than added to, so the crowded nav (a Phase 10 item) didn't gain another link.
+
+**Browser verification (prompt 112):** the checklist had nine numbered steps grouped into supervisor and employee workflows. I reported all six consolidated areas passed: the Agenda, filters, compact calendar navigation, the Month view, browser history and refresh, session list navigation, and employee access and attendance privacy. No test records were created.
+- **Not manually verified (skipped as optional):**
+  - The "+N more" overflow in the Month view. Covered by `test_a_month_cell_shows_three_sessions_then_more`.
+  - Browsing with JavaScript disabled. Covered by `test_calendar_links_work_with_and_without_javascript` (each link's `href` matches its `hx-get`) and the full-page tests in `test_calendar_htmx.py` and `test_the_month_view_follows_the_same_htmx_rule`.
+- No application code changed as a result of browser verification.
+
+**Development database:** Claude didn't read, seed, back up or change the development database in this phase. I reported creating no test records. The records listed for the Phase 10 demo-readiness review are unchanged.
+
+**Where I deviated from or extended the recommendation:**
+- **Prompt 106:** I fixed the agenda and statistics windows precisely, required reuse of the existing scheduling rules, required Back, Forward, refresh, direct URLs and a no-JavaScript fallback, and asked for one consolidated checklist that relies on automated tests for edge cases.
+- **Prompt 111:** I removed the remaining intermediate checkpoints after behavior 3.
+- **Prompt 112:** I recorded the skipped optional checks and corrected the test baseline.
+
+**What went sideways:**
+- **RED that wasn't RED:** two of behavior 2's first tests failed with `IndexError` and `KeyError` against the stub. They were rewritten as assertions before the RED was shown.
+- **Test baseline:** the final report miscounted the baseline as 619 instead of 616 (corrected above).
+- **Smoke test setup:** the first scratchpad pytest run failed with `ImportError: No module named 'config'`, because pytest-django searched from the scratchpad folder. It was rerun with the project on `PYTHONPATH` and `django_find_project=false`.
+
+**Known limitations and deferred work:**
+- The Month grid needs about 42rem and scrolls sideways on phones. Responsive layout is part of Phase 10's navigation and layout work.
+- The navigation still wraps at about 1280 px and 1024 px (Phase 10).
+- `django_tailwind_cli.W002` still prints on every `manage.py` command, unsilenced on purpose.
+- The dashboards are Phase 10.
+
+---
+
 ## 2026-12-12: Phase 8, deactivation, transfers and reactivation (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

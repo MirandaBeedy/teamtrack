@@ -5,9 +5,12 @@
 {% block content %}
   <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl font-bold">{% if can_schedule %}Uptraining sessions{% else %}My sessions{% endif %}</h1>
-    {% if can_schedule %}
-      <a href="{% url 'scheduling:new' %}" class="btn btn-primary">Schedule session</a>
-    {% endif %}
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'calendar:agenda' %}" class="btn btn-ghost">Calendar view</a>
+      {% if can_schedule %}
+        <a href="{% url 'scheduling:new' %}" class="btn btn-primary">Schedule session</a>
+      {% endif %}
+    </div>
   </div>
 
   <form method="get" class="mt-6 flex flex-wrap items-end gap-2">

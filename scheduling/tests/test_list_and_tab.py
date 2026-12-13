@@ -260,7 +260,12 @@ def test_location_text_is_escaped(client, supervisor, employee):
 
 @pytest.mark.django_db
 def test_the_navigation_links_to_sessions(client, supervisor, employee):
+    """Since Phase 9 the nav item opens the calendar. It stays highlighted on
+    the plain session pages, which the calendar links to."""
+    calendar_link = f'<a href="{reverse("calendar:agenda")}" class="menu-active"'
     client.force_login(supervisor)
-    assert ">Sessions</a>" in client.get(LIST).content.decode()
+    html = client.get(LIST).content.decode()
+    assert calendar_link in html and ">Calendar</a>" in html
     client.force_login(employee)
-    assert ">My sessions</a>" in client.get(LIST).content.decode()
+    html = client.get(LIST).content.decode()
+    assert calendar_link in html and ">My calendar</a>" in html
