@@ -47,14 +47,14 @@
     </div>
   </div>
 
-  <div role="tablist" class="tabs tabs-border mt-8" aria-label="Development records">
+  <div role="tablist" class="tabs tabs-border mt-8 flex-nowrap overflow-x-auto" aria-label="Development records">
     {% for value, label in tabs %}
-      <a role="tab" href="?tab={{ value }}" class="tab {% if value == tab %}tab-active{% endif %}"
+      <a role="tab" href="?tab={{ value }}" class="tab whitespace-nowrap {% if value == tab %}tab-active{% endif %}"
          {% if value == tab %}aria-selected="true"{% else %}aria-selected="false"{% endif %}>{{ label }}</a>
     {% endfor %}
   </div>
 
-  <section class="rounded-b-box bg-base-100 p-8 text-center shadow-sm" role="tabpanel" aria-label="{{ tab|capfirst }}">
+  <section class="rounded-b-box bg-base-100 p-4 text-center shadow-sm sm:p-8" role="tabpanel" aria-label="{{ tab|capfirst }}">
     {% if tab == "coaching" %}
       {% if can_manage and employee.is_active %}
         <div class="mb-4 text-right">

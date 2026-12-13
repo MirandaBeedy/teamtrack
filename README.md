@@ -5,12 +5,12 @@ development goals and uptraining sessions, and employees see and act on their
 own records. Requirements are in `prd/teamtrack.md`, and the phase plan is in
 `plans/teamtrack.md`.
 
-**Status:** Phases 1–9 complete: sign-in and profiles; onboarding, passwords,
+**Status:** Phases 1–10 complete: sign-in and profiles; onboarding, passwords,
 the employee directory and profile pages; the coaching workflow; the training
 catalog with protected course materials; training assignments; development
 goals with progress updates; uptraining sessions with attendance;
-deactivation, transfers and reactivation; and the Agenda and Month calendar.
-Next are the dashboards (Phase 10).
+deactivation, transfers and reactivation; the Agenda and Month calendar; and
+the supervisor and employee dashboards with responsive navigation.
 
 ## Requirements
 
@@ -36,6 +36,22 @@ uv run python manage.py tailwind runserver
 ```
 
 Then open <http://127.0.0.1:8000/>.
+
+### A fresh demo database
+
+`seed` only adds missing demo data and never changes or deletes rows, so the
+cleanest demonstration starts from a new database. Seeded dates are relative
+to the day `seed` first runs, so a fresh database also brings the overdue,
+due-soon and upcoming items back in line with today. Keep a copy of the old
+database (and of `protected_media/`, which holds uploaded course materials)
+before you start:
+
+```sh
+# Stop the server first, then move db.sqlite3 (and protected_media/) somewhere safe.
+uv run python manage.py migrate
+uv run python manage.py seed
+uv run python manage.py createsuperuser           # optional: an administrator for /admin/
+```
 
 ## Demo accounts
 
@@ -132,7 +148,7 @@ second run never adds updates or changes a status.
 
 `seed` also adds 12 fictional uptraining sessions, each owned by the
 supervisor of its attendees. Dates are relative to the day the session is first
-created (the table shows a first run on Friday, December 11, 2026), and times
+created (the current demo database was seeded on Saturday, December 12, 2026), and times
 are Central:
 
 | Session                      | Owner           | When                   | Attendees                                | Seeded state |
@@ -400,15 +416,65 @@ profile and use **Deactivate**. Use a separate browser (not just another
 window of the same one) for the employee. A browser keeps one sign-in for the
 whole site, so signing in to `/admin/` there replaces the TeamTrack sign-in.
 
+## Dashboards
+
+Signing in opens the dashboard for your role at `/`. Every number links to the
+matching filtered list, and the list shows the same number of items, because
+both use the same scoping and the same rule. Deactivated employees are left
+off both dashboards (their records stay reachable through each list's
+"Include inactive employees" filter).
+
+**Supervisor dashboard**
+
+- **Needs Attention:** five counts, each linking to its list:
+
+  | Count                            | Links to                            |
+  |----------------------------------|-------------------------------------|
+  | Overdue training                 | `/training/assignments/?status=overdue` |
+  | Overdue goals                    | `/goals/?status=overdue`            |
+  | Coaching awaiting acknowledgment | `/coaching/?status=awaiting`        |
+  | Coaching follow-ups due          | `/coaching/?status=follow_up_due`   |
+  | Sessions needing attendance      | `/sessions/?show=needs_attendance`  |
+
+  A session needs attendance once it has ended, isn't cancelled, and at least
+  one **active** attendee is still Pending. A deactivated attendee's Pending
+  status doesn't count (here, on the session list filter or on the "Record
+  attendance" badge), but it is kept and can still be recorded from the
+  session page.
+- **This Week:** sessions, training due dates and goal target dates from
+  today through the next six days (`DUE_SOON_DAYS = 7`, Central days).
+  Overdue items appear under Needs Attention instead, and cancelled or
+  already-ended sessions are left out.
+- **Team roster:** each active employee, linked to their profile, with counts
+  of open training (`/training/assignments/?employee=<id>`), active goals
+  (`/goals/?employee=<id>`) and coaching awaiting acknowledgment
+  (`/coaching/?status=awaiting&employee=<id>`).
+- **My Drafts:** your own unshared coaching records, newest first, with a link
+  to all drafts.
+
+**Employee dashboard**
+
+- Summary counts for coaching to acknowledge, open training, upcoming sessions
+  and active goals, linking to `/coaching/?status=awaiting`,
+  `/training/assignments/`, `/sessions/` and `/goals/`.
+- **Action Needed:** coaching to acknowledge (with an Acknowledge button) and
+  open training sorted by due date, with overdue items flagged.
+- **Upcoming sessions:** time and location only, never anyone's attendance.
+- **Active goals:** target date (overdue ones flagged) and the latest reported
+  percent.
+
+The coaching list (`/coaching/`) also accepts `employee=<id>` and
+`inactive=1`, like the training and goal lists. An employee outside your scope
+matches nothing.
+
+**Navigation:** at 1280 px and wider the links sit in one horizontal menu. On
+narrower windows they move into a **Menu** dropdown, and your name opens an
+account menu with Change password and Sign out, so the bar never wraps.
+
 ## Known limitations and deferred work
 
-- The navigation menu wraps to a second line on windows about 1280 px wide, and
-  to a third at about 1024 px. It stays usable. The cleanup is reserved for
-  Phase 10.
-- The real dashboards (Phase 10) aren't built yet.
-- The Month view grid needs at least about 42rem of width and scrolls
-  sideways on phones. Responsive layout is part of the Phase 10 navigation
-  and layout work.
+- The Month view grid needs at least about 42rem of width, so it scrolls
+  sideways on phones. The Agenda view is the phone-friendly calendar.
 - Ending an employee's sign-ins reads every unexpired session row in the
   database to find theirs. That's fine at TeamTrack's size. A much larger
   deployment would need a per-user record of sessions.
@@ -416,20 +482,58 @@ whole site, so signing in to `/admin/` there replaces the TeamTrack sign-in.
   they own. That's outside the approved scope.
 - A session cancelled because cleanup removed its last attendee keeps no
   attendee, so its history doesn't show who was booked.
-- In the development database, `seed` reports that it can't book Morgan's
-  "Ticket triage drill" demo session. A browser test in Phase 7 renamed it to
-  "Ticket triage drill - Updated", so the seed no longer finds it and the time
-  is taken. The record is kept as it is.
-- The Phase 10 demo-readiness review will list manually created test records
-  in the development database (such as goal #13's placeholder updates, the
-  Phase 7 browser-test records, including session 15, an additional
-  valid-time record found during reconciliation, and the Phase 8 test employee
-  `p8test` with sessions 18–23) and change or remove them only with approval.
+- **Demo database (Phase 10):** after the demo-readiness review found manual
+  test records in the development database (test accounts `jparker` and
+  `p8test`, placeholder text such as goal #13's updates, and the Phase 7 and
+  Phase 8 browser-test sessions), it was replaced on December 12, 2026 with a
+  freshly migrated and seeded database. The previous database and uploaded
+  files are kept, verified, in `../teamtrack-db-backups/`
+  (`db-before-phase10-demo-20261212-223213.sqlite3` and
+  `protected_media-before-phase10-demo-20261212-223213/`, plus the moved
+  originals named `...-active-replaced-phase10-...`). The fresh database has no
+  administrator until you run `createsuperuser`.
 - Django's system check prints the `django_tailwind_cli.W002` deprecation
   warning on every `manage.py` command. See the setup compatibility checks below.
 
 Administrators sign in to `/admin/` with a superuser. A superuser without a
 TeamTrack profile can use admin but gets an "Access denied" page in the app.
+
+## Test coverage
+
+Every item in the PRD's required test coverage list has automated tests
+(pytest, 675 tests at the end of Phase 10). Where each area is covered:
+
+| PRD coverage item | Tests |
+|---|---|
+| Another supervisor's employee or record returns 404 | `accounts/tests/test_scoping.py`, `coaching/tests/test_transfer.py`, `goals/tests/test_status.py`, `goals/tests/test_updates.py`, `training/tests/test_assignment_list.py` |
+| Employee access to drafts returns 404 | `coaching/tests/test_draft_visibility.py` |
+| Forbidden actions within scope return 403 | `coaching/tests/test_lifecycle.py`, `coaching/tests/test_acknowledgment.py`, `coaching/tests/test_addenda_and_follow_up.py`, `accounts/tests/test_temporary_passwords.py`, `accounts/tests/test_deactivation.py` |
+| Missing or invalid profile returns 403 | `accounts/tests/test_profile_guard.py`, `scheduling/tests/test_calendar_views.py` |
+| Protected downloads (anonymous to login, no profile 403, valid user downloads) | `training/tests/test_material_download.py` |
+| Employees never see other attendees' attendance | `scheduling/tests/test_attendance_privacy.py`, `scheduling/tests/test_calendar_views.py`, `dashboard/tests/test_employee_dashboard.py` |
+| Coaching lock rules, locked comment, addenda can't change, follow-up completion addendum | `coaching/tests/test_record_lock.py`, `coaching/tests/test_acknowledgment.py`, `coaching/tests/test_addenda_and_follow_up.py` |
+| Current supervisor edits and deletes a transferred employee's unacknowledged records; author unchanged | `coaching/tests/test_transfer.py`, `coaching/tests/test_lifecycle.py` |
+| Follow-up date before the conversation date rejected | `coaching/tests/test_validation.py` |
+| Duplicate active assignment refused (validation and database) | `training/tests/test_assignment_rules.py` |
+| Complete then reassign; reopen into a duplicate refused | `training/tests/test_bulk_assign.py`, `training/tests/test_assignment_rules.py`, `training/tests/test_reopen.py` |
+| Bulk-assign skip report | `training/tests/test_bulk_assign.py`, `training/tests/test_assign_view.py` |
+| Course delete protection; creator-only edits | `training/tests/test_catalog.py`, `training/tests/test_course_permissions.py`, `training/tests/test_assign_view.py` |
+| Session overlap, back-to-back allowed, cancelled ignored | `scheduling/tests/test_overlap.py` |
+| End after start, no past scheduling, at least one attendee, duplicate attendee | `scheduling/tests/test_create.py`, `scheduling/tests/test_dst.py` |
+| Attendance only after the end and never on cancelled sessions | `scheduling/tests/test_attendance.py` |
+| Goal updates add-only, percent range, status changes by supervisor only | `goals/tests/test_updates.py`, `goals/tests/test_status.py` |
+| Password-change redirect; temporary password stored hashed | `accounts/tests/test_password_change.py`, `accounts/tests/test_temporary_passwords.py` |
+| Deactivation blocks login; transfer and deactivation session cleanup, including automatic cancellation | `accounts/tests/test_deactivation.py`, `accounts/tests/test_session_cleanup.py`, `accounts/tests/test_admin_deactivation.py`, `accounts/tests/test_admin_transfer.py` |
+| HTMX full page, partial and history restore; both headers in `Vary` | `scheduling/tests/test_calendar_htmx.py`, `scheduling/tests/test_calendar_views.py` |
+| Calendar 14-day agenda, seven-day statistics, busy threshold, filters and scoping | `scheduling/tests/test_calendar_agenda.py`, `scheduling/tests/test_calendar_stats.py`, `scheduling/tests/test_calendar_views.py` |
+| Dashboards: a session needs attention only while an attendee is Pending; cancelled never | `dashboard/tests/test_needs_attention_sessions.py`, `scheduling/tests/test_needs_attendance_active_only.py` |
+
+Phase 10 also tests that every dashboard count matches its linked list
+(`dashboard/tests/test_counts_match_lists.py`), the This Week window
+(`test_this_week.py`), the roster, My Drafts and deactivated employees
+(`test_supervisor_dashboard.py`), the employee dashboard
+(`test_employee_dashboard.py`) and the coaching list filters
+(`coaching/tests/test_list_filters.py`).
 
 ## Quality checks
 
@@ -441,7 +545,9 @@ uv run ruff format --check .     # formatting
 uv run ruff check .              # linting
 ```
 
-plus manual verification in the browser.
+plus manual verification in the browser. `uv run python manage.py check` and
+`uv run python manage.py makemigrations --check --dry-run` should also report
+no issues (apart from the `W002` warning described below).
 
 ## Setup compatibility checks (Phase 1)
 

@@ -14,42 +14,50 @@
   <body class="flex min-h-screen flex-col bg-base-200"
         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     <header>
-      <nav class="navbar bg-base-100 shadow-sm">
-        <div class="navbar-start">
+      {# Wide screens (1280 px and up) get one horizontal menu. Narrower screens get a "Menu" dropdown so the bar never wraps. <details> dropdowns need no JavaScript. #}
+      <nav class="navbar gap-2 bg-base-100 shadow-sm" aria-label="Main">
+        <div class="navbar-start w-auto flex-1 gap-1">
+          {% if user.is_authenticated and user.profile.role %}
+            {% with view_name=request.resolver_match.view_name %}
+            <details class="dropdown xl:hidden">
+              <summary class="btn btn-ghost">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                Menu
+              </summary>
+              <ul class="menu dropdown-content z-10 mt-2 w-56 rounded-box bg-base-100 p-2 shadow">
+                {% include "_nav_links.html" %}
+              </ul>
+            </details>
+            {% endwith %}
+          {% endif %}
           <a class="btn btn-ghost text-xl" href="{% if user.is_authenticated %}{% url 'dashboard:home' %}{% else %}{% url 'accounts:login' %}{% endif %}">
             TeamTrack
           </a>
           {% if user.is_authenticated and user.profile.role %}
             {% with view_name=request.resolver_match.view_name %}
-            <ul class="menu menu-horizontal gap-1 px-1" aria-label="Main">
-              <li><a href="{% url 'dashboard:home' %}" {% if view_name == "dashboard:home" %}class="menu-active" aria-current="page"{% endif %}>Dashboard</a></li>
-              {% if user.profile.role == "supervisor" %}
-                <li><a href="{% url 'employees:list' %}" {% if view_name == "employees:list" or view_name == "employees:detail" %}class="menu-active" aria-current="page"{% endif %}>Employees</a></li>
-                <li><a href="{% url 'employees:new' %}" {% if view_name == "employees:new" %}class="menu-active" aria-current="page"{% endif %}>Add employee</a></li>
-              {% else %}
-                <li><a href="{% url 'employees:detail' user.pk %}" {% if view_name == "employees:detail" %}class="menu-active" aria-current="page"{% endif %}>My profile</a></li>
-              {% endif %}
-              <li><a href="{% url 'coaching:list' %}" {% if request.resolver_match.app_name == "coaching" %}class="menu-active" aria-current="page"{% endif %}>Coaching</a></li>
-              <li><a href="{% url 'training:course_list' %}" {% if view_name|slice:":16" == "training:course_" %}class="menu-active" aria-current="page"{% endif %}>Training catalog</a></li>
-              <li><a href="{% url 'training:assignment_list' %}" {% if view_name == "training:assign" or view_name|slice:":20" == "training:assignment_" %}class="menu-active" aria-current="page"{% endif %}>{% if user.profile.role == "supervisor" %}Assignments{% else %}My training{% endif %}</a></li>
-              <li><a href="{% url 'goals:list' %}" {% if request.resolver_match.app_name == "goals" %}class="menu-active" aria-current="page"{% endif %}>{% if user.profile.role == "supervisor" %}Goals{% else %}My goals{% endif %}</a></li>
-              {# The calendar is the main way to view sessions; the plain list is linked from it. #}
-              <li><a href="{% url 'calendar:agenda' %}" {% if request.resolver_match.app_name == "calendar" or request.resolver_match.app_name == "scheduling" %}class="menu-active" aria-current="page"{% endif %}>{% if user.profile.role == "supervisor" %}Calendar{% else %}My calendar{% endif %}</a></li>
+            <ul class="menu menu-horizontal hidden flex-nowrap gap-1 px-1 xl:flex">
+              {% include "_nav_links.html" %}
             </ul>
             {% endwith %}
           {% endif %}
         </div>
-        <div class="navbar-end gap-2">
+        <div class="navbar-end w-auto">
           {% if user.is_authenticated %}
-            <span class="text-sm opacity-70">
-              {{ user.get_full_name|default:user.username }}
-              {% if user.profile.role %}<span class="badge badge-soft badge-primary ml-1">{{ user.profile.get_role_display }}</span>{% endif %}
-            </span>
-            <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost btn-sm">Change password</a>
-            <form method="post" action="{% url 'accounts:logout' %}">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
-            </form>
+            <details class="dropdown dropdown-end">
+              <summary class="btn btn-ghost max-w-56 sm:max-w-none">
+                <span class="truncate">{{ user.get_full_name|default:user.username }}</span>
+                {% if user.profile.role %}<span class="badge badge-soft badge-primary hidden sm:inline-flex">{{ user.profile.get_role_display }}</span>{% endif %}
+              </summary>
+              <ul class="menu dropdown-content z-10 mt-2 w-52 rounded-box bg-base-100 p-2 shadow">
+                <li><a href="{% url 'accounts:password_change' %}">Change password</a></li>
+                <li>
+                  <form method="post" action="{% url 'accounts:logout' %}" class="p-0">
+                    {% csrf_token %}
+                    <button type="submit" class="w-full px-3 py-1.5 text-left">Sign out</button>
+                  </form>
+                </li>
+              </ul>
+            </details>
           {% endif %}
         </div>
       </nav>

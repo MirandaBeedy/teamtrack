@@ -29,9 +29,14 @@ def attendance_of(employee):
 
 
 def pending_count():
+    """Annotation: active attendees still Pending (the "Record attendance"
+    badge). Same rule as ``TrainingSession.objects.needing_attendance``."""
     return Count(
         "attendees",
-        filter=Q(attendees__attendance=SessionAttendee.Attendance.PENDING),
+        filter=Q(
+            attendees__attendance=SessionAttendee.Attendance.PENDING,
+            attendees__employee__is_active=True,
+        ),
         distinct=True,
     )
 

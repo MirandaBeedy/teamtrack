@@ -4,6 +4,223 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-12: Phase 10, dashboards, responsive navigation and demo readiness (`/implement`)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Implement Phase 10 of the approved plan (user stories 94–102): the supervisor and employee dashboards, responsive navigation and layout, the demo-readiness review, a fresh demo database and the final documentation. Use TDD for three approved behaviors, then pass every gate.
+**Continues from** prompt 112 of the previous entry. Prompts are quoted as written.
+**Status when written:** complete. Phase 10 was approved, committed and pushed (prompt 121). All 10 phases of the plan are implemented.
+
+### Prompts (in order, verbatim)
+
+**113. Start Phase 10 and review the development database**
+
+> /implement @prd/teamtrack.md @plans/teamtrack.md implement phase 10
+>
+> Review the approved Phase 10 requirements and present your implementation approach.
+>
+> Prioritize the supervisor and employee dashboards, responsive layout verification, demo readiness, and final documentation required by the approved PRD and plan.
+>
+> Keep the implementation strictly within scope. Avoid optional enhancements, unnecessary refactoring, and additional features.
+>
+> Review the existing development database and identify any test records that could interfere with the final demonstration. Do not delete, reset, reseed, or modify existing records without my explicit approval.
+>
+> Keep manual browser verification concise and consolidated, relying on automated tests for edge cases.
+>
+> Wait for approval of your implementation approach before making changes.
+
+**114. Approve the approach, the TDD behaviors and three decisions**
+
+> I approve the Phase 10 implementation approach and all three proposed TDD behaviors.
+>
+> Decisions:
+> 1. Option A — Create a fresh demo database at the end of Phase 10. First create and verify a complete, recoverable backup of the existing database. Preserve any associated uploaded files. Do not overwrite previous backups. Wait for my approval before replacing the active database.
+> 2. Approved — Count Pending attendance only for active attendees across Needs Attention, the session list filter and the corresponding badge. Preserve historical attendance records and the ability to record attendance from the session detail page.
+> 3. Approved — Hide deactivated employees' coaching records by default, with inactive=1 allowing access to historical records within the existing authorization rules.
+>
+> The dashboard structure, shared query logic, navigation changes and responsive layout approach are approved.
+>
+> Keep all changes within the approved PRD and plan. Avoid optional enhancements and unrelated refactoring.
+>
+> Proceed with behavior 1 RED and present the results for approval. Once all three TDD behaviors are GREEN, complete the remaining approved implementation without additional intermediate approval checkpoints.
+>
+> Keep final manual browser verification concise and consolidated. Do not commit or push until I approve.
+
+**115. Approve RED for sessions needing attendance and implement GREEN**
+
+> Behavior 1 RED is approved. Proceed with the minimal GREEN implementation using the shared queryset rule for the dashboard, session list filter and attendance badge. Preserve historical attendance records.
+>
+> Run the focused tests and full regression suite. Once GREEN, proceed directly to behavior 2 RED and present both sets of results for review.
+>
+> Do not expand scope, modify the development database or commit changes.
+
+**116. Approve GREEN for behavior 1 and RED for counts matching lists, and implement GREEN**
+
+> Behavior 1 GREEN and behavior 2 RED are approved.
+>
+> Proceed with the minimal GREEN implementation for behavior 2. Ensure all five dashboard counts match their linked lists, maintain existing authorization boundaries, and implement the approved coaching employee and inactive filters.
+>
+> Run the focused tests and full regression suite. Once GREEN, proceed directly to behavior 3 RED and present both sets of results for review.
+>
+> Do not expand scope, modify the development database, commit or push.
+
+**117. Approve GREEN for behavior 2 and RED for This Week, and finish the phase**
+
+> Behavior 2 GREEN and behavior 3 RED are approved.
+>
+> Proceed with the minimal GREEN implementation for behavior 3. Run the focused tests and full regression suite.
+>
+> Once GREEN, complete the remaining approved Phase 10 implementation and ordinary regression tests without additional intermediate approval checkpoints.
+>
+> Complete the dashboards, responsive navigation and layout improvements, and final PRD coverage review. Run all required quality checks.
+>
+> Provide one concise, consolidated manual browser verification checklist with exact navigation instructions, login credentials, URLs and expected results. Keep verification focused on essential requirements.
+>
+> Do not expand scope, replace or modify the development database, commit or push without my approval.
+
+**118. Approve the implementation, correct the test count and switch the employee account**
+
+> Phase 10 implementation and automated test results are approved.
+>
+> One correction: Phase 9 ended with 656 tests, so Phase 10 added 19 tests in total.
+>
+> Jordan Ellis's password was changed during earlier manual verification. Use Casey Brooks (cbrooks) with the existing demo password for employee dashboard verification instead, and adjust the expected results accordingly.
+>
+> Guide me through the seven consolidated manual browser checks using the current development database. Provide exact navigation instructions and direct URLs wherever possible.
+>
+> Do not require additional test records or modifications to existing records.
+>
+> Wait for my verification results before backing up or replacing the database, finalizing PROMPTS.md, committing or pushing.
+
+**119. Report the browser verification results and request the backup**
+
+> All seven Phase 10 manual browser verification checks passed.
+>
+> Proceed with preparing and verifying a recoverable backup of the existing development database and associated uploaded materials. Preserve all previous backups.
+>
+> Provide the backup locations, verification results and exact steps for creating the fresh demo database.
+>
+> Document the actual manual verification results, including that inactive coaching record visibility was covered by automated tests rather than independently demonstrated in the browser.
+>
+> Wait for my approval before replacing the active database. Do not commit or push yet.
+
+**120. Approve the replacement and the final checks**
+
+> The backup and recovery verification results are approved. I have stopped the development server.
+>
+> I approve replacing the active development database and protected media directory using the proposed steps 2–3. Preserve all verified backups and original files.
+>
+> Create and seed the fresh demo database, then guide me through recreating the administrator account.
+>
+> Verify the seeded data, demo credentials, dashboard counts and uploaded course materials. Run all final quality checks.
+>
+> Also investigate why Git reported PROMPTS.md as binary. Verify that it is valid UTF-8, contains no unintended null bytes or encoding corruption, and that all earlier entries remain unchanged.
+>
+> Complete the final README and PRD coverage documentation. Do not require another extensive manual browser verification round.
+>
+> Present the final results and wait for approval before committing and pushing.
+
+**121. Approve the final results, commit and push**
+
+> The fresh demo database, final quality checks and documentation are approved. I have successfully recreated the administrator account and verified administrator access.
+>
+> Finalize the Phase 10 PROMPTS.md entry with this approval and the administrator verification result.
+>
+> Commit Phase 10 with the message "Implement Phase 10: dashboards, responsive layout and final demo readiness" and push to GitHub.
+>
+> Ensure no database files, uploaded materials, backups, private credentials or generated CSS are committed.
+>
+> Verify that the working tree is clean and the local branch matches the remote branch.
+>
+> Provide the final commit hash, repository URL, automated test count and confirmation that all 10 implementation phases are complete.
+>
+> Do not begin any additional implementation.
+
+### Summary
+
+**Phase 9 close-out:** Phase 9 was committed as `abef543` and pushed before this phase started. The Phase 9 entry is left unchanged.
+
+**Outcome:**
+- Phase 10 is implemented, and I reported all seven browser checks passed (prompt 119).
+- **Automated gates:**
+  - pytest: **675 passed**. Phase 9 ended at **656**, so **19 tests are new** (corrected in prompt 118; Claude's report after prompt 117 said "up from 659", the count after behavior 2).
+  - The 19 new tests are 4 TDD tests (`test_needs_attention_sessions.py` 2, `test_counts_match_lists.py` 1, `test_this_week.py` 1) and 15 regression tests (`test_supervisor_dashboard.py` 5, `test_employee_dashboard.py` 4 and `test_navigation.py` 2 under `dashboard/tests/`, `coaching/tests/test_list_filters.py` 3 and `scheduling/tests/test_needs_attendance_active_only.py` 1). No existing test was changed.
+  - Also passing: `ruff format --check`, `ruff check`, `manage.py check` (only the known W002 warning), `makemigrations --check --dry-run` (no changes) and the Tailwind build. Phase 10 adds no model or migration change.
+- **Three behaviors were built test-first, each through an approved RED and GREEN:**
+  - **Sessions needing attendance** (`test_needs_attention_sessions.py`).
+    - RED: a stub `sessions_needing_attendance()` returning `none()`: `assert [] == ['Pending']`. The second test (employees never get this signal) already passed against the stub and was kept as a guard.
+    - GREEN: `TrainingSessionQuerySet.needing_attendance(user)` in `scheduling/models.py`: the user's own sessions that ended, aren't cancelled and have an **active** attendee still Pending (decision 2). The dashboard and `/sessions/?show=needs_attendance` both use it, and the "Record attendance" badge (`display.pending_count()`) counts only active Pending attendees. Attendance rows are untouched and can still be recorded from the session page. The suite had 658.
+  - **Counts match their linked lists** (`test_counts_match_lists.py`).
+    - RED: a stub `needs_attention()` with real links and counts of 0. Results as (dashboard, list): training (0, 1), goals (0, 1), awaiting (0, 2), follow-ups (0, 2), sessions (0, 1). The coaching lists still showed the deactivated employee's records.
+    - GREEN: `dashboard/queries.py` counts from `visible_to(user)`, active employees only, with the same queryset rule as each list. `/coaching/` gained `employee=<id>` (scoped through `visible_employees`) and `inactive=1` (decision 3), plus an "Include inactive employees" checkbox and pagination that keeps every filter. The suite had 659.
+  - **This Week** (`test_this_week.py`).
+    - RED: a stub `this_week()` returning empty lists: `assert {'sessions': [], 'training': [], 'goals': []} == {'sessions': ['Tomorrow', 'Day 6 late'], 'training': ['Due today', 'Due day 6'], 'goals': ['Target today', 'Target day 6']}`.
+    - GREEN: today through today + `DUE_SOON_DAYS` − 1 on Central days. Sessions are in scope, not cancelled, not ended and start before the Central midnight after day 6. Training is open and goals are active, due or targeted in the window, for active employees only. The suite had 660.
+  - **Mechanical notes (disclosed before each RED was shown):** behaviors 2 and 3 first asserted item by item and stopped at the first failure. Both were changed to collect the results and compare once, with the same meaning.
+- **Remaining work (prompt 117):**
+  - **Supervisor dashboard:** Needs Attention as five count cards linking to their lists. This Week in three columns (sessions to their pages, training to the employee's assignment list, goals to their pages). A team roster of active employees, each name linked to the profile and each count (open training, active goals, coaching awaiting acknowledgment) linked to that employee's filtered list. My Drafts: the supervisor's own drafts for active employees, with an "All drafts" link.
+  - **Employee dashboard:** four summary counts linking to `/coaching/?status=awaiting`, `/training/assignments/`, `/sessions/` and `/goals/`. Action Needed: coaching to acknowledge with an Acknowledge button, and open training by due date with overdue items flagged. Upcoming sessions and active goals with target date and latest percent.
+  - **Upcoming sessions show no attendance at all.** The approach in prompt 113's answer said the employee would see their own status there; upcoming sessions are always Pending, so none is shown, and nobody else's status can leak.
+  - **Navigation:** the links moved to `templates/_nav_links.html`, rendered as a horizontal menu at 1280 px and wider and as a "Menu" `<details>` dropdown below that. Name, role, Change password and Sign out moved into an account dropdown. No JavaScript is needed.
+  - **Layout:** the profile tabs scroll sideways on phones instead of wrapping, and the tab panel uses less padding there. Tables already scrolled inside their cards. The Month view still scrolls sideways on phones.
+  - **Seed:** already met every Phase 10 criterion, so it is unchanged. In a throwaway pytest database, a fresh seed filled every dashboard section for `mreyes`, `pnatarajan`, `jellis` and `cbrooks`.
+  - **README:** status, a Dashboards section, "A fresh demo database" steps, the extra checks and updated known limitations.
+  - **PRD coverage review:** every item in the PRD's required test coverage list was matched to at least one existing test.
+
+**Design decisions (approved in prompt 114):**
+- Option A: a fresh demo database after a verified backup, replaced only with approval.
+- Pending attendance counts only for active attendees, everywhere "needs attendance" is used.
+- The coaching list hides deactivated employees' records unless `inactive=1` is set.
+- Every dashboard count reuses the scoping and queryset rule of the list it links to.
+
+**Browser verification (prompts 118–119):** seven checks on the current development database, with expected values read from it read-only beforehand. I reported all seven passed. No records were created or changed.
+1. Supervisor dashboard (`mreyes`): four sections; Needs Attention 3, 2, 3, 0, 1; This Week to Fri, Dec 18; "No unshared drafts."
+2. Each Needs Attention count matched its linked list.
+3. Roster links for Jordan Ellis (2, 2, 2) opened lists of the same size for that employee only, and the name opened the profile.
+4. This Week listed 7 sessions, 2 training items and 1 goal target, all inside the window.
+5. Coaching filters: `/coaching/?employee=3` showed only Jordan Ellis's 3 records with the Showing/Clear line, and the "Include inactive employees" checkbox added `inactive=1`.
+6. Employee dashboard as **`cbrooks`** (Jordan Ellis's password was changed in earlier testing, prompt 118): counts 0, 2, 1, 2 matching their lists; overdue De-escalation Basics first and flagged; one upcoming session with no attendance shown; goals with target dates and percents.
+7. Responsive navigation at 1280, 1024, about 768 and about 390 px, and phone layout of the dashboard, a profile, assignments and the calendar.
+- **Not demonstrated in the browser:** inactive coaching record visibility. No deactivated employee in the development database has coaching records (the only one, `rhale`, has none), so `inactive=1` showed the same list. Hiding and revealing those records is covered by automated tests: `coaching/tests/test_list_filters.py::test_deactivated_employees_records_are_hidden_unless_inactive_is_set` and `dashboard/tests/test_counts_match_lists.py`.
+- No application code changed as a result of browser verification.
+
+**Development database:**
+- **Demo-readiness review (prompt 113, read-only):** test users `jparker` and `p8test`; placeholder text in coaching #11, addendum #3 and goal #13's nine updates; course #8; Phase 7 sessions 13–17 (including session 15); session 4 renamed "Ticket triage drill - Updated"; Phase 8 sessions 18–23; seed records changed by testing; and seed dates drifting from Dec 11. None of it was changed.
+- **Backup (prompt 119):** made with SQLite's online backup API from a read-only connection, and with `protected_media/` copied alongside it. Both are new names in `../teamtrack-db-backups/`. The Phase 7 and Phase 8 backups are untouched.
+  - `db-before-phase10-demo-20261212-223213.sqlite3`
+  - `protected_media-before-phase10-demo-20261212-223213/`
+- **Verification:** `PRAGMA integrity_check` ok; all 20 tables have the same row counts as the source; the full SQL dump is identical; 9 of 9 media files have identical SHA-256 hashes; all 3 course materials the database references are present. A restore test opened a scratchpad copy with Django: `migrate --check` passed, 36 users, and Needs Attention for `mreyes` matched the browser check (3, 2, 3, 0, 1). The scratch copy was deleted.
+
+**Fresh demo database (prompt 120):**
+- With the server stopped, the active `db.sqlite3` and `protected_media/` were moved (not deleted) to `../teamtrack-db-backups/db-active-replaced-phase10-20261212-223213.sqlite3` and `protected_media-active-replaced-phase10-20261212-223213/`. The moved database's full SQL dump is identical to the verified backup (the files differ only in SQLite's header change counter), and the moved media folder is identical to the media backup.
+- `migrate` applied every migration, and `seed` reported 33 demo accounts, 10 coaching records, 6 courses, 13 assignments, 12 goals and 12 sessions created, with no conflicts. Claude's earlier estimate of 36 accounts wrongly counted `admin`, `jparker` and `p8test`.
+- **Checked read-only:** 2 supervisors and 31 employees, `rhale` the only deactivated account, no superuser yet, every account signs in with `TeamTrackDemo1!` and none must change its password. Needs Attention is 2, 1, 2, 2, 2 for `mreyes` (This Week 3 sessions, 2 training, 1 goal; roster 27; 1 draft) and 2, 1, 1, 0, 0 for `pnatarajan`. All 3 seeded course materials are on disk; `mreyes` and `cbrooks` each downloaded all three, and an anonymous download redirected to sign-in. The dashboard, the four linked lists and the calendar returned 200 for both.
+- **Administrator (prompt 121):** I re-created the administrator account with `createsuperuser` and verified that it can sign in to `/admin/`.
+
+**PROMPTS.md "binary" check (prompt 120):** Git treats the file as text in every view tried (`git diff`, `--stat`, `--numstat` and the file's whole history), and `file` reports UTF-8 text. It is valid UTF-8 with no null bytes, no BOM, no control characters and no U+FFFD replacement characters. Its only non-ASCII characters are intended punctuation and symbols. The preamble and every entry from Phase 9 down are byte-for-byte the same as the committed file once line endings are normalized. The "binary" report could not be reproduced. The only Git message was "LF will be replaced by CRLF": the working copy had been rewritten with LF endings while `core.autocrlf` is true. It was converted back to CRLF like the other files, and the committed content doesn't change.
+
+**README (prompt 120):** a Test coverage section maps every PRD coverage item to its test files, and the known limitations record the database replacement and backup names.
+
+**Where I deviated from or extended the recommendation:**
+- **Prompt 114:** I required the backup to be complete, recoverable and verified, to include uploaded files and to never overwrite earlier backups, and I kept the database replacement behind a separate approval.
+- **Prompt 118:** I corrected the test count and switched the employee check to `cbrooks`.
+- **Prompt 119:** I asked for the untested-in-browser inactive coaching case to be recorded as covered by automated tests only.
+- **Prompt 120:** I asked for the original files to be preserved too, the PROMPTS.md encoding to be checked, and no further full browser round.
+- **Prompt 121:** I approved the final results and the commit, and asked for checks that no database, uploads, backups, credentials or generated CSS are committed.
+
+**What went sideways:**
+- **Test count:** the report after prompt 117 said 675 was "up from 659" rather than from the Phase 9 baseline of 656 (corrected above).
+- **Employee account:** the first checklist used `jellis`, whose password had been changed in earlier testing. The checklist was redone for `cbrooks` with values read from the database.
+- **Small repairs to new tests before they were reported:** a coaching record in one test needed its conversation date moved back so its follow-up date was valid, and the navigation test's "Menu" text check was replaced with a check for the dropdown element.
+
+**Known limitations and deferred work:**
+- The Month grid needs about 42rem and scrolls sideways on phones; the Agenda is the phone-friendly view.
+- `django_tailwind_cli.W002` still prints on every `manage.py` command, unsilenced on purpose.
+
+**Commit (prompt 121):** Phase 10 was committed as "Implement Phase 10: dashboards, responsive layout and final demo readiness" and pushed to `origin/main`. Before the commit, the staged files were checked: no database, uploaded material, backup, credential or compiled CSS file was included.
+
+---
+
 ## 2026-12-12: Phase 9, calendar Agenda and Month views with htmx (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

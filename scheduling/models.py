@@ -48,6 +48,19 @@ class TrainingSessionQuerySet(models.QuerySet):
     def ended(self):
         return self.filter(end__lte=timezone.now())
 
+    def needing_attendance(self, user):
+        """``user``'s own sessions that ended, aren't cancelled and still
+        have an active attendee marked Pending.
+
+        Deactivated attendees don't count: they're left off Needs Attention,
+        though their attendance can still be recorded on the session page.
+        Shared by the dashboard and the session list's needs_attendance filter.
+        """
+        pending = SessionAttendee.objects.filter(
+            attendance=SessionAttendee.Attendance.PENDING, employee__is_active=True
+        ).values("session")
+        return self.filter(supervisor=user).active().ended().filter(pk__in=pending)
+
     def not_ended(self):
         return self.filter(end__gt=timezone.now())
 

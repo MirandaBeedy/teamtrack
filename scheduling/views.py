@@ -112,14 +112,8 @@ class SessionListView(ProfileRequiredMixin, ListView):
         return sessions
 
     def needs_attendance(self, sessions):
-        """The supervisor's own sessions that ended, aren't cancelled and
-        still have at least one attendee marked Pending."""
-        return (
-            sessions.filter(supervisor=self.request.user)
-            .active()
-            .ended()
-            .filter(pending_count__gt=0)
-        )
+        """The shared rule, also used by the dashboard's Needs Attention."""
+        return sessions.needing_attendance(self.request.user)
 
     def paginate_queryset(self, queryset, page_size):
         paginator = self.get_paginator(queryset, page_size)

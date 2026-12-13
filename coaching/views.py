@@ -11,6 +11,7 @@ from accounts.mixins import (
     require_supervisor,
 )
 from accounts.models import Profile
+from accounts.scoping import visible_employees
 
 from . import services
 from .forms import (
@@ -43,7 +44,14 @@ class CoachingRecordMixin(ProfileRequiredMixin):
 
 
 class CoachingListView(ProfileRequiredMixin, ListView):
-    """Coaching records in the user's scope, filterable by query parameters."""
+    """Coaching records in the user's scope, filterable by query parameters.
+
+    ``status`` is all (default), draft, awaiting, acknowledged or
+    follow_up_due. ``employee`` narrows the list; an employee outside the
+    user's scope simply matches nothing. Deactivated employees are included
+    only with ``inactive=1``, so the default list (and the dashboard counts
+    that link here) shows the current team, as the training and goal lists do.
+    """
 
     template_name = "coaching/record_list.html"
     context_object_name = "records"
@@ -71,6 +79,17 @@ class CoachingListView(ProfileRequiredMixin, ListView):
             records = records.filter(acknowledged_at__isnull=False)
         elif self.status == "follow_up_due":
             records = records.follow_up_due()
+        params = self.request.GET
+        self.include_inactive = params.get("inactive") == "1"
+        if not self.include_inactive:
+            records = records.filter(employee__is_active=True)
+        self.employee_filter = None
+        employee = params.get("employee", "")
+        if employee.isdecimal():
+            self.employee_filter = (
+                visible_employees(self.request.user).filter(pk=employee).first()
+            )
+            records = records.filter(employee_id=employee)
         return records
 
     def paginate_queryset(self, queryset, page_size):
@@ -85,9 +104,14 @@ class CoachingListView(ProfileRequiredMixin, ListView):
             for key, label in self.STATUSES.items()
             if is_supervisor or key != "draft"
         }
+        query = self.request.GET.copy()
+        query.pop("page", None)
         return super().get_context_data(
             status=self.status,
             status_options=statuses.items(),
+            employee_filter=self.employee_filter,
+            include_inactive=self.include_inactive,
+            filter_query=query.urlencode(),
             can_manage=is_supervisor,
             **kwargs,
         )
