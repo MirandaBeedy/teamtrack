@@ -3,6 +3,7 @@
 **Status:** Approved (2026-12-10)
 **Date:** 2026-12-10
 **Sources:** grill-me design interview (2026-12-10), `research/technical-research.md` (including Revision 1), `prototypes/calendar-decisions.md`
+**Scope changes:** the requirements below are kept as originally approved. Approved changes made during implementation are listed in "Scope changes" at the end of this document.
 
 ---
 
@@ -380,3 +381,109 @@ The system protects the integrity of the record. Acknowledged coaching is locked
   - whether to keep the existing packaging stub in the project configuration
 - **Prototypes** (`prototypes/calendar.html`, `prototypes/calendar-variants.html`) are throwaway references for layout and behavior only. They must not be copied into production. The approved calendar decision, alternatives and manual verification results are recorded in `prototypes/calendar-decisions.md`.
 - **Research resolutions R1–R8** in `research/technical-research.md` are approved and reflected above. They cover: no automatic profile creation, validation before save, duplicate-assignment handling, the SQLite transaction mode, HTMX history safeguards, upload restrictions, the htmx version pin, and the django-tailwind-cli version.
+
+---
+
+## Scope changes
+
+The requirements above are unchanged from the approved version. This section
+records what changed during the project, why, and where the evidence is. Prompt
+numbers refer to `PROMPTS.md`. It also says how each change was found, keeping
+**manual browser verification** (checks the project owner did by hand) apart
+from **automated checks** (tests, scripts and Claude's own headless-browser
+previews).
+
+### 1. Corrected Tailwind and htmx stack (before this PRD was approved)
+
+- **Original decision:** the first version of the research recommended
+  `django-tailwind` (timonweb) in npm mode, and that was approved.
+- **Change:** `django-tailwind-cli==4.10.1` with the pinned standalone
+  Tailwind-plus-daisyUI program and no Node or npm, `django>=6.1,<6.2`, and
+  htmx 2.0.x stored locally with direct header checks and no `django-htmx`.
+- **Why:** to follow the setup already proven in the coursework (ThoughtTronix)
+  and to avoid a Node toolchain on Windows.
+- **How it was found:** a read-only review of the coursework project's setup
+  (prompt 17), not browser testing.
+- **Evidence:** `research/technical-research.md` Revision 1; PROMPTS.md entry
+  "Stack correction, project skills, calendar UI decision and PRD" (prompts
+  17–19). This PRD was written after the correction, so its Platform and
+  tooling section already reflects it. Commit `9b42d66`.
+
+### 2. Navigation layout and demo-readiness review moved into Phase 10
+
+- **Original plan:** neither item was part of a phase.
+- **Change:** `plans/teamtrack.md` Phase 10 gained two items:
+  - rework the navigation and page layouts for desktop (1280 px and 1024 px),
+    tablet and phone widths
+  - review the manually created test data in the development database with the
+    project owner before any demonstration
+- **Why and how they were found:**
+  - **Navigation wrapping** was first noticed by Claude in a **headless-browser
+    preview** during Phase 6, after the Goals link was added: the menu wrapped
+    to two lines at about 1280 px and three at about 1024 px. It was recorded as
+    a known limitation, not found in the owner's manual checks.
+  - **The demo-readiness review** followed the owner's **manual Phase 6 browser
+    testing**, which left placeholder progress notes on goal #13 (prompt 84),
+    and earlier test records from other phases.
+- **Approval:** prompt 85 (plan updated in commit `9c40916`).
+- **Outcome in Phase 10:** the navigation became a horizontal menu at 1280 px
+  and wider with a "Menu" dropdown below, plus an account menu; the owner
+  checked it at 1280, 1024, about 768 and about 390 px (manual check 7). The
+  review led to a fresh demo database after a verified backup (decision 4b
+  below). Commit `844dd95`.
+
+### 3. Deactivation permanently ends existing sign-ins (Phase 8)
+
+- **Original requirement (Accounts and authorization, Deactivation):** an
+  inactive employee can't sign in. Django's default backend also refuses an
+  inactive user on every request, so an existing session stops working while
+  the account is inactive.
+- **Gap:** after a later **reactivation**, an old browser sign-in from before
+  the deactivation worked again.
+- **How it was found:** **automated verification**, not the owner's manual
+  checks. The owner required this case to be checked and reported rather than
+  assumed (prompt 100). Claude's test probe showed the old sign-in coming back
+  and reported it without fixing it silently.
+- **Change:** approved as an **additional security requirement beyond this PRD**
+  (prompt 101): supervisor and administrator deactivation delete every
+  unexpired sign-in session belonging to that employee, in the same transaction
+  as the future-session cleanup. Transfers, unrelated admin edits and
+  reactivation end no sign-ins, and reactivation needs a fresh sign-in.
+- **Evidence:** prompts 100–103; `end_user_sessions()` and `end_access()` in
+  `accounts/services.py`; `accounts/tests/test_session_invalidation.py` and
+  `test_an_existing_sign_in_stays_ended_after_reactivation` in
+  `accounts/tests/test_admin_deactivation.py`. Commit `2f37cc1`.
+- **Verification limit:** ending sign-ins in two separate browsers was **not
+  manually verified**. In the owner's browser testing, switching between Django
+  admin and TeamTrack in one browser replaced the shared sign-in (prompt 103).
+  This behavior is covered by automated tests only.
+- **Known limitation:** finding the sessions reads every unexpired session row,
+  which is fine at TeamTrack's size but wouldn't scale to a large deployment.
+
+### 4. Phase 10 decisions
+
+Approved in prompt 114, before implementation. Commit `844dd95`.
+
+- **a. Pending attendance counts only active attendees** (decision 2). This PRD says a
+  session needs attention while "at least one attendee" is still Pending. A
+  deactivated attendee's Pending status no longer counts on Needs Attention,
+  the `/sessions/?show=needs_attendance` filter or the "Record attendance"
+  badge. *Why:* the PRD also says deactivated employees drop off dashboards and
+  Needs Attention. Attendance rows are kept and can still be recorded from the
+  session page. *Evidence:* `TrainingSession.objects.needing_attendance()` in
+  `scheduling/models.py`; `dashboard/tests/test_needs_attention_sessions.py`,
+  `scheduling/tests/test_needs_attendance_active_only.py`.
+- **b. Fresh demo database** (decision 1, "Option A"). The development database held manual test records
+  from Phases 2–8. It was replaced with a newly migrated and seeded database
+  after a verified, restorable backup of the database and uploaded files
+  (prompts 119–120). The backups and the original files are kept outside the
+  repository in `../teamtrack-db-backups/`.
+- **c. The coaching list hides deactivated employees by default** (decision 3). `/coaching/`
+  gained `employee=<id>` and `inactive=1` filters, like the training and goal
+  lists. *Why:* each dashboard count must match its linked list under the same
+  scoping, and deactivated employees are left off dashboards. *Evidence:*
+  `coaching/views.py`; `coaching/tests/test_list_filters.py`,
+  `dashboard/tests/test_counts_match_lists.py`. *Verification limit:* the
+  owner saw the filter in the browser, but no deactivated employee in the
+  database had coaching records, so hiding and revealing them is covered by
+  automated tests only (prompt 119).

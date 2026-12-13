@@ -4,6 +4,102 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-12: Final submission audit and documentation updates
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Audit the repository read-only against the academic submission requirements, then close the documentation gaps it found. No application code, tests, dependencies or database changes.
+**Continues from** prompt 121 of the Phase 10 entry. Prompts are quoted as written.
+**Status when written:** complete. The documentation updates were approved, committed and pushed (prompt 124). `REFLECTION.md` will be written separately by me.
+
+### Prompts (in order, verbatim)
+
+**122. Read-only submission audit**
+
+> All 10 implementation phases are complete. We are now completing the final academic submission requirements.
+>
+> Perform a read-only audit of the repository and confirm the existence and locations of the following required deliverables:
+>
+> - Completed Django application, migrations, dependencies and automated tests
+> - Research findings with questions, source links, findings and supported decisions
+> - At least one prototype and the decision it informed
+> - PRD and documented scope changes
+> - Phased implementation plan
+> - CLAUDE.md
+> - PROMPTS.md and individual phase commits
+> - Verification and review notes, including known limitations
+> - README.md with installation, configuration, migration, sample data, demonstration accounts, run and test instructions
+> - README.md references identifying where each required artifact is stored
+> - Example environment file, if applicable
+>
+> Identify the strongest documented example of a significant change following manual verification, including the Phase 8 session invalidation improvement and its supporting evidence.
+>
+> For my required reflection, identify relevant PROMPTS.md entries, commits, tests and code locations that I can reference when writing my own answers.
+>
+> Do not write my reflection for me. Do not implement additional features
+
+**123. Approve the documentation updates**
+
+> I approve the following documentation-only updates:
+>
+> 1. Add a repository artifact section to README.md identifying the locations of all required academic deliverables, including research, prototypes, prototype decisions, PRD, phased plan, CLAUDE.md, PROMPTS.md, skills, tests, verification notes and REFLECTION.md (pending completion).
+>
+> 2. Add a configuration section explaining the current local development settings, Central time zone, DUE_SOON_DAYS and any other relevant configuration. Document that the current SECRET_KEY and DEBUG settings are intended for local development and would need to be changed for production deployment. Do not create an unused .env.example or change application settings.
+>
+> 3. Add a documented scope changes section to prd/teamtrack.md covering the approved stack correction, deferred navigation and demo-readiness work, Phase 8 session invalidation enhancement and Phase 10 decisions. Preserve the original requirements and clearly identify what changed, why, and the supporting PROMPTS.md entries or commits.
+>
+> 4. Document this final submission audit and the approved documentation changes in PROMPTS.md.
+>
+> Preserve the distinction between changes resulting from manual browser verification and changes resulting from automated verification. Do not overstate the verification results.
+>
+> Do not modify application code, tests, dependencies or the database. Do not write REFLECTION.md for me.
+>
+> Present a concise summary of the documentation changes for approval. Do not commit or push yet.
+
+**124. Approve, commit and push the documentation**
+
+> The documentation updates are approved.
+>
+> Record this approval in PROMPTS.md.
+>
+> Commit README.md, prd/teamtrack.md and PROMPTS.md with the message "Complete final submission documentation and scope change review" and push to GitHub.
+>
+> Verify that the working tree is clean and local main matches origin/main.
+>
+> Do not make additional changes. REFLECTION.md will be completed separately.
+
+### Summary
+
+**Audit findings (prompt 122, read-only):**
+- **Present:** the six apps with migrations (none for `dashboard`, which has no models), `pyproject.toml` and `uv.lock`, 675 tests, `research/technical-research.md` (questions, 32 source links, findings, decisions, Revision 1), the calendar prototypes and `prototypes/calendar-decisions.md`, `prd/teamtrack.md`, `plans/teamtrack.md`, `CLAUDE.md`, this log, one commit per phase (`9291c06` to `844dd95`) plus the planning commits, and verification notes in each phase entry and the README.
+- **Gaps:**
+  - The README pointed only to the PRD, the plan and the research, not to the prototypes, `PROMPTS.md`, `CLAUDE.md` or the skills.
+  - The README had no configuration section.
+  - The PRD had no record of the changes approved after it.
+  - There was no example environment file. The settings hard-code Django's generated development `SECRET_KEY` and `DEBUG = True`, and nothing reads the environment.
+- **Changes after verification, as reported:**
+  - **Phase 2** is the clearest code change caused by my manual browser testing: the warning-text contrast fix and the friendly CSRF failure page (prompt 53, commit `cfa63fe`).
+  - **Phase 8** sign-in ending came from automated verification that I required in prompt 100, before my manual browser round, not from the manual round itself (prompts 100–103, commit `2f37cc1`).
+  - **Navigation wrapping** was deferred in Phase 6 and fixed in Phase 10.
+- Claude listed PROMPTS.md entries, commits, tests and code locations as references for my reflection, without writing any of it.
+
+**Correction to the audit:** the audit said the navigation wrapping was "found during Phase 6 browser testing". The Phase 6 session transcript shows Claude noticed it in its own headless-browser preview ("The menu wraps to two lines at 1280 px but stays usable") before my manual checks, and recorded it as a known limitation that I then asked to keep documented (prompt 84). The PRD's new Scope changes section describes it that way.
+
+**Documentation changes (prompt 123):**
+- **`README.md`:**
+  - **Project artifacts:** a table locating every deliverable: application, migrations, dependencies, tests, research, prototypes and their decision, PRD, plan, `CLAUDE.md`, `PROMPTS.md`, `.claude/skills/`, verification notes, phase commits, and `REFLECTION.md` marked pending and written by me.
+  - **Configuration:** each relevant setting in `config/settings.py` (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `TIME_ZONE`/`USE_TZ`, `DUE_SOON_DAYS`, the SQLite options, `PROTECTED_MEDIA_ROOT`, the sign-in redirects, `CSRF_FAILURE_VIEW`, the password validators, `MAILERS` and the Tailwind settings) plus the fixed rules in code (busy-day threshold, Month cell limit, 25 per page). It states that `SECRET_KEY`, `DEBUG` and `ALLOWED_HOSTS` are for local development and must change for production. No `.env.example` was created and no setting changed.
+- **`prd/teamtrack.md`:** a pointer under the header and a **Scope changes** section at the end. The original requirements are unchanged. For each change it gives the original requirement, what changed, why, how it was found (manual browser verification or automated checks), the evidence and any verification limit:
+  1. the corrected Tailwind and htmx stack (before the PRD was approved)
+  2. the navigation layout and demo-readiness review moved into Phase 10
+  3. deactivation permanently ending existing sign-ins, beyond the PRD, with two-browser ending verified by automated tests only
+  4. the Phase 10 decisions: active-only Pending attendance, the fresh demo database, and the coaching list hiding deactivated employees (inactive coaching visibility covered by automated tests only)
+- **`PROMPTS.md`:** this entry. Earlier entries are unchanged.
+- No application code, tests, dependencies, settings or database changed.
+
+**Approval and commit (prompt 124):** I approved the documentation updates. `README.md`, `prd/teamtrack.md` and `PROMPTS.md` were committed as "Complete final submission documentation and scope change review" and pushed to `origin/main`.
+
+---
+
 ## 2026-12-12: Phase 10, dashboards, responsive navigation and demo readiness (`/implement`)
 
 **Tool:** Claude Code (Claude Opus 5.5)

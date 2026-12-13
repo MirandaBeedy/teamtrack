@@ -12,6 +12,28 @@ goals with progress updates; uptraining sessions with attendance;
 deactivation, transfers and reactivation; the Agenda and Month calendar; and
 the supervisor and employee dashboards with responsive navigation.
 
+## Project artifacts
+
+Where each project deliverable lives in this repository:
+
+| Artifact | Location |
+|---|---|
+| Django application | `accounts/`, `coaching/`, `training/`, `goals/`, `scheduling/`, `dashboard/`, project settings in `config/`, templates in `templates/` |
+| Migrations | `<app>/migrations/` (the `dashboard` app has no models, so no migrations) |
+| Dependencies | `pyproject.toml` and `uv.lock` (Python version in `.python-version`) |
+| Automated tests | `<app>/tests/test_*.py`, shared fixtures in `conftest.py`. See "Test coverage" below for how they map to the PRD. |
+| Research findings | `research/technical-research.md`: questions, sources, findings and the decisions they support, including Revision 1 (the stack correction) |
+| Prototypes | `prototypes/calendar.html` and `prototypes/calendar-variants.html` (throwaway, reference only, never used in production code) |
+| Prototype decision | `prototypes/calendar-decisions.md`: the design question and the chosen Agenda and Month calendar |
+| Product requirements (PRD) | `prd/teamtrack.md`, including its "Scope changes" section |
+| Phased implementation plan | `plans/teamtrack.md` (10 phases with acceptance criteria and user story coverage) |
+| Project instructions for Claude Code | `CLAUDE.md` |
+| AI session log | `PROMPTS.md`: every prompt, newest first, with each phase's TDD evidence, decisions, browser verification results and what went sideways |
+| Project Claude Code skills | `.claude/skills/` (`grill-me`, `research`, `prototype`, `to-prd`, `prd-to-plan`, `implement`, `tdd`, `handoff`) |
+| Verification and review notes | the "Browser verification" and "What went sideways" parts of each phase entry in `PROMPTS.md`; "Known limitations and deferred work", "Test coverage", "Quality checks" and "Setup compatibility checks" in this README |
+| Reflection | `REFLECTION.md` (pending; written by the project owner) |
+| Phase commits | one commit per phase on `main`, "Implement Phase 1: …" through "Implement Phase 10: …" |
+
 ## Requirements
 
 - Python 3.14 and [uv](https://docs.astral.sh/uv/)
@@ -52,6 +74,35 @@ uv run python manage.py migrate
 uv run python manage.py seed
 uv run python manage.py createsuperuser           # optional: an administrator for /admin/
 ```
+
+## Configuration
+
+TeamTrack has no environment file. Its settings live in `config/settings.py`
+and are set up for **local development**:
+
+| Setting | Value | Notes |
+|---|---|---|
+| `SECRET_KEY` | Django's generated `django-insecure-…` key, in the file | Development only. A production deployment needs its own secret key, kept out of the repository (for example in an environment variable). |
+| `DEBUG` | `True` | Development only. Production must set it to `False`. |
+| `ALLOWED_HOSTS` | empty | Fine with `DEBUG = True` on `127.0.0.1`/`localhost`. Production must list its host names. |
+| `TIME_ZONE` / `USE_TZ` | `America/Chicago` / `True` | Datetimes are stored timezone-aware and shown in Central time. "Today", overdue and due-soon checks use the Central date. |
+| `DUE_SOON_DAYS` | `7` | The "due soon" window: today through today + 6. Used by the dashboards' This Week section and the calendar's 7-day statistics. |
+| `DATABASES` | SQLite `db.sqlite3` | `transaction_mode: IMMEDIATE` and a 20-second lock `timeout`, so concurrent writes wait instead of failing. No automatic per-request transactions. |
+| `PROTECTED_MEDIA_ROOT` | `protected_media/` | Course materials, served only through the signed-in download view, never as public media. Git ignores it. |
+| `LOGIN_URL`, `LOGIN_REDIRECT_URL`, `LOGOUT_REDIRECT_URL` | sign-in page, dashboard, sign-in page | Sign-in lands on the dashboard for your role. |
+| `CSRF_FAILURE_VIEW` | `accounts.views.csrf_failure` | Explains a refused form. The request is still refused with 403. |
+| `AUTH_PASSWORD_VALIDATORS` | Django's four default validators | Also applied to generated temporary passwords. |
+| `MAILERS` | console backend | TeamTrack sends no email; this is Django's default for development. |
+| `TAILWIND_CLI_VERSION`, `TAILWIND_CLI_SRC_CSS`, `TAILWIND_CLI_USE_DAISY_UI` | `2.10.35`, `tailwind/source.css`, `True` | The pinned standalone Tailwind and daisyUI program (see "Setup compatibility checks"). |
+
+A few fixed rules live in code rather than settings: a calendar day is busy
+with 3 or more active sessions (`BUSY_DAY_THRESHOLD` in
+`scheduling/calendar.py`), a Month view cell shows 3 sessions before
+"+N more" (`MONTH_CELL_LIMIT`), and lists show 25 items per page.
+
+Production deployment is outside this project's scope. Beyond the settings
+above, it would also need HTTPS-related security settings and a production
+web server.
 
 ## Demo accounts
 
