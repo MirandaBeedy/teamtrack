@@ -4,6 +4,50 @@ A log of AI-assisted development sessions for TeamTrack. Newest entry first.
 
 ---
 
+## 2026-12-12: Final project reflection and submission
+
+**Tool:** Claude Code (Claude Opus 5.5)
+**Goal:** Add my final reflection to the repository in my own words and complete the submission.
+**Continues from** prompt 124 of the previous entry. Prompts are quoted as written, except where noted.
+
+### Prompts (in order, verbatim)
+
+**125. Ask for REFLECTION.md and the final commit**
+
+> I have completed my four reflection answers.
+>
+> I will provide my final reflection text. Create REFLECTION.md at the repository root using my exact wording. Format the document with the title "Final Project Reflection — TeamTrack" and the four numbered question headings.
+>
+> Do not rewrite, expand or alter my answers.
+>
+> Update the README.md artifact table to indicate that REFLECTION.md is complete rather than pending.
+>
+> Record this final submission step in PROMPTS.md.
+>
+> Commit these three documentation files with the message "Add final project reflection and complete submission" and push to GitHub.
+>
+> Verify that the working tree is clean and local main matches origin/main. Provide the final commit hash and public repository URL.
+>
+> Do not make any other changes.
+
+**126. Provide the reflection text**
+
+> Here are my final reflection answers. Create REFLECTION.md using the following title, headings and answers. Preserve my wording exactly.
+>
+> *[The title, the four headings and my four answers follow here. They are reproduced exactly in `REFLECTION.md` and not repeated in this log.]*
+>
+> Once REFLECTION.md is created, proceed with the previously approved README update, PROMPTS.md documentation, commit, push and final repository verification. Do not make any other changes.
+
+### Summary
+
+- Prompt 125 arrived without the reflection text, so Claude asked for the answers and the exact question headings instead of creating the file. Nothing was changed until prompt 126.
+- **`REFLECTION.md`** was created at the repository root with the title "Final Project Reflection — TeamTrack", the four numbered headings (1. What You Misjudged, 2. When You Overrode the Agent, 3. Your Least Confident Area, 4. Then and Now) and my answers word for word. Claude wrote none of the reflection.
+- **`README.md`:** the Project artifacts table now lists `REFLECTION.md` as complete.
+- **Commit:** "Add final project reflection and complete submission", with `REFLECTION.md`, `README.md` and `PROMPTS.md`, pushed to `origin/main`.
+- No application code, tests, dependencies, settings or database changed.
+
+---
+
 ## 2026-12-12: Final submission audit and documentation updates
 
 **Tool:** Claude Code (Claude Opus 5.5)

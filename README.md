@@ -31,7 +31,7 @@ Where each project deliverable lives in this repository:
 | AI session log | `PROMPTS.md`: every prompt, newest first, with each phase's TDD evidence, decisions, browser verification results and what went sideways |
 | Project Claude Code skills | `.claude/skills/` (`grill-me`, `research`, `prototype`, `to-prd`, `prd-to-plan`, `implement`, `tdd`, `handoff`) |
 | Verification and review notes | the "Browser verification" and "What went sideways" parts of each phase entry in `PROMPTS.md`; "Known limitations and deferred work", "Test coverage", "Quality checks" and "Setup compatibility checks" in this README |
-| Reflection | `REFLECTION.md` (pending; written by the project owner) |
+| Reflection | `REFLECTION.md` (complete; written by the project owner) |
 | Phase commits | one commit per phase on `main`, "Implement Phase 1: …" through "Implement Phase 10: …" |
 
 ## Requirements
